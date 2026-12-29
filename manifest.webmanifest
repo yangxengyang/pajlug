@@ -1,0 +1,26 @@
+{
+  "name": "Nrhiav Lo Lus · Pajlug 1-30",
+  "short_name": "Pajlug",
+  "description": "A Hmong word search game built on verses from Pajlug (Proverbs) chapters 1 to 30.",
+  "lang": "hmn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#dff3ff",
+  "theme_color": "#ff6fae",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
