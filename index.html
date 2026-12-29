@@ -1,0 +1,3883 @@
+<!doctype html>
+<html lang="hmn">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Nrhiav Lo Lus · Pajlug 1-30</title>
+    <meta name="theme-color" content="#ff6fae" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Pajlug" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <meta
+      name="claude:search"
+      content="A Hmong word search game built on verses from Pajlug (Proverbs) chapters 1 to 30. Players pick a verse, drag or tap across a 15 by 15 letter grid to find words, and collect stars. Bright, cheerful design with sound effects."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        --bg: #dff3ff;
+        --card: #fff;
+        --ink: #3b2464;
+        --pink: #ff6fae;
+        --sun: #ffd84d;
+        --mint: #8fe8c4;
+        --line: #d9ccf5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          color-scheme: dark;
+          --bg: #1d1438;
+          --card: #2c2152;
+          --ink: #f6efff;
+          --line: #4b3c7d;
+        }
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #1d1438;
+        --card: #2c2152;
+        --ink: #f6efff;
+        --line: #4b3c7d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          500 16px/1.5 Mali,
+          sans-serif;
+      }
+      main {
+        max-width: 34rem;
+        margin: auto;
+        padding: 1rem 0.5rem 3rem;
+        text-align: center;
+      }
+      h1 {
+        margin: 0.2rem 0;
+        font-size: 2rem;
+        color: var(--pink);
+      }
+      .card {
+        background: var(--card);
+        border-radius: 22px;
+        padding: 0.8rem;
+        margin: 0.6rem 0;
+        box-shadow: 0 6px 0 var(--line);
+      }
+      button,
+      select {
+        font:
+          700 1rem Mali,
+          sans-serif;
+        color: var(--ink);
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        padding: 0.4rem 0.8rem;
+        cursor: pointer;
+      }
+      button:active {
+        transform: scale(0.94);
+      }
+      .row {
+        display: flex;
+        gap: 0.4rem;
+        justify-content: center;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      #grid {
+        -webkit-touch-callout: none;
+        display: grid;
+        grid-template-columns: repeat(15, 1fr);
+        gap: 2px;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #grid div {
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+        border-radius: 30%;
+        background: var(--bg);
+        font-weight: 700;
+        font-size: clamp(11px, 3.6vw, 18px);
+        cursor: pointer;
+      }
+      #grid .found {
+        color: #24154a;
+      }
+      #grid .sel {
+        background: var(--pen) !important;
+        color: #24154a;
+        transform: scale(1.12);
+      }
+      #grid .hint {
+        outline: 3px solid var(--pink);
+      }
+      #words {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        justify-content: center;
+      }
+      #words span {
+        border: 2px dashed var(--line);
+        border-radius: 999px;
+        padding: 0 0.6rem;
+      }
+      #words span.ok {
+        color: #24154a;
+        border-style: solid;
+        text-decoration: line-through;
+      }
+      #win {
+        color: var(--pink);
+        font-size: 1.3rem;
+        font-weight: 700;
+        min-height: 2rem;
+      }
+      .fly {
+        position: fixed;
+        top: -2rem;
+        pointer-events: none;
+        font-size: 1.6rem;
+        animation: fall 2.2s linear forwards;
+      }
+      #pal button {
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+        font-size: 0.9rem;
+      }
+      #pal button[aria-pressed="true"] {
+        outline: 3px solid var(--ink);
+      }
+      #list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+        gap: 0.3rem;
+        max-height: 18rem;
+        overflow: auto;
+        padding: 0.3rem;
+      }
+      #list button {
+        font-size: 0.8rem;
+        border-radius: 12px;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      #sky {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 5;
+        transition: background 1s;
+      }
+      #sky i {
+        position: absolute;
+        top: -10vh;
+        font-style: normal;
+        animation: drop linear infinite;
+        opacity: 0.65;
+      }
+      @keyframes drop {
+        to {
+          transform: translate(var(--dx), 118vh) rotate(var(--turn));
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #sky i {
+          display: none;
+        }
+      }
+      @keyframes fall {
+        to {
+          transform: translateY(105vh) rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fly {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="sky" aria-hidden="true"></div>
+    <main>
+      <h1>🌈 Nrhiav Lo Lus 🔎</h1>
+      <div>📖 Pajlug 1-30 ✨</div>
+      <div class="row card">
+        <button id="prev" aria-label="Nqe ua ntej">⬅️</button
+        ><select id="pick" aria-label="Xaiv nqe"></select
+        ><button id="next" aria-label="Nqe tom ntej">➡️</button
+        ><button id="season" aria-label="Hloov caij">❄️</button
+        ><button id="go" aria-label="Nqe uas tseem tshuav">▶️</button
+        ><button id="music" aria-label="Nkauj piano">🎵 ⏸️</button
+        ><button id="mute" aria-label="Suab">🔊</button>
+      </div>
+      <div class="card">
+        🎨 Xaiv xim
+        <div class="row" id="pal"></div>
+      </div>
+      <div class="card" id="verse"></div>
+      <div class="row">
+        <b id="stat"></b><button id="hint">💡 Pab</button
+        ><button id="again">🔄 Dua</button>
+      </div>
+      <div id="win" aria-live="polite"></div>
+      <div class="card"><div id="grid"></div></div>
+      <div class="card" id="words"></div>
+      <details class="card">
+        <summary id="sum"></summary>
+        <div id="list"></div>
+      </details>
+      <details class="card">
+        <summary>❓ Yuav ua si li cas</summary>
+        <p>
+          Swb ntiv tes hla cov ntawv, lossis nias thawj tus thiab tus kawg. Lo
+          lus mus → ↓ ↘ ↗. Tsis muaj qhov khoob: tus TSWV = TUSTSWV. Tsis sau
+          tus kab (-). Lub cim * yog lo lus los ntawm nqe uas nyob ze.
+        </p>
+      </details>
+    </main>
+    <script>
+      const D = [
+        [
+          "1:2",
+          "Nov yog tej pajlug uas yuav pab kom koj paub txog kev txawjntse thiab lub tswvyim zoo, thiab totaub tej lus uas muaj ntsiablus tob-tob.",
+          [
+            ["tej lus", false],
+            ["lub tswvyim", false],
+            ["txawjntse", false],
+            ["ntsiablus", false],
+            ["tob-tob", false],
+            ["pajlug", false],
+            ["totaub", false],
+            ["paub", false],
+            ["Nov", false],
+            ["pab", false],
+            ["zoo", false],
+            ["tus TSWV", true],
+            ["kev hwm", true],
+            ["kev kawm", true],
+            ["hauvpaus", true],
+          ],
+        ],
+        [
+          "1:7",
+          "Kev hwm tus TSWV, yog lub hauvpaus ntawm txoj kev txawjntse. Tus tibneeg ruam saib tsis taus lub tswvyim thiab tsis nyiam txoj kev kawm.",
+          [
+            ["tus TSWV", false],
+            ["kev hwm", false],
+            ["kev kawm", false],
+            ["lub tswvyim", false],
+            ["txawjntse", false],
+            ["hauvpaus", false],
+            ["tibneeg", false],
+            ["ntawm", false],
+            ["nyiam", false],
+            ["ruam", false],
+            ["saib", false],
+            ["taus", false],
+            ["tej lus", true],
+            ["ntsiablus", true],
+            ["tob-tob", true],
+          ],
+        ],
+        [
+          "1:8",
+          "Metub, ciali ua tibzoo mloog tej lus uas koj niam thiab koj txiv qhia koj.",
+          [
+            ["tej lus", false],
+            ["tibzoo", false],
+            ["Metub", false],
+            ["ciali", false],
+            ["mloog", false],
+            ["niam", false],
+            ["txiv", false],
+            ["qhia", false],
+            ["tus TSWV", true],
+            ["kev hwm", true],
+            ["kev kawm", true],
+            ["lub tswvyim", true],
+            ["txawjntse", true],
+            ["hauvpaus", true],
+            ["tibneeg", true],
+          ],
+        ],
+        [
+          "1:10",
+          "Kuv tub 'e, thaum cov tibneeg uas nyiam ua phem tuaj yaum koj, tsis yeem mus.",
+          [
+            ["ua phem", false],
+            ["tibneeg", false],
+            ["thaum", false],
+            ["nyiam", false],
+            ["tuaj", false],
+            ["yaum", false],
+            ["yeem", false],
+            ["tub", false],
+            ["tej lus", true],
+            ["tibzoo", true],
+            ["ciali", true],
+            ["mloog", true],
+            ["niam", true],
+            ["txiv", true],
+            ["qhia", true],
+          ],
+        ],
+        [
+          "1:20",
+          "Ciali mloog! Tswvyim tabtom hu tom tej plawvkev thiab tom tej kiab tej khw,",
+          [
+            ["plawvkev", false],
+            ["Tswvyim", false],
+            ["tabtom", false],
+            ["Ciali", false],
+            ["mloog", false],
+            ["kiab", false],
+            ["khw", false],
+            ["ua phem", true],
+            ["tibneeg", true],
+            ["thaum", true],
+            ["nyiam", true],
+            ["tuaj", true],
+            ["yaum", true],
+            ["yeem", true],
+            ["tub", true],
+          ],
+        ],
+        [
+          "1:33",
+          "Tiamsis tus uas mloog kuv lus, tus ntawd yuav nyob khovkho. Nws yuav nyob tsosiab plhuav, tsis ntshai ib yam dabtsi li.”",
+          [
+            ["Tiamsis", false],
+            ["khovkho", false],
+            ["tsosiab", false],
+            ["plhuav", false],
+            ["ntshai", false],
+            ["dabtsi", false],
+            ["mloog", false],
+            ["nyob", false],
+            ["lus", false],
+            ["plawvkev", true],
+            ["Tswvyim", true],
+            ["tabtom", true],
+            ["Ciali", true],
+            ["kiab", true],
+            ["khw", true],
+          ],
+        ],
+        [
+          "2:2-3",
+          "Ua tibzoo mloog kev txawjntse thiab qhib koj lub siab kom koj totaub. Ciali hu nrhiav txoj kev txawjntse thiab tsa suab taij txoj kev totaub.",
+          [
+            ["kev totaub", false],
+            ["lub siab", false],
+            ["txawjntse", false],
+            ["tibzoo", false],
+            ["nrhiav", false],
+            ["mloog", false],
+            ["Ciali", false],
+            ["qhib", false],
+            ["suab", false],
+            ["taij", false],
+            ["tsa", false],
+            ["tus TSWV", true],
+            ["kev hwm", true],
+            ["Vajtswv", true],
+            ["paub", true],
+          ],
+        ],
+        [
+          "2:5",
+          "Yog koj ua li no, koj yuav totaub txog txoj kev hwm tus TSWV thiab yuav paub txog Vajtswv.",
+          [
+            ["tus TSWV", false],
+            ["kev hwm", false],
+            ["Vajtswv", false],
+            ["totaub", false],
+            ["paub", false],
+            ["lub siab", true],
+            ["txawjntse", true],
+            ["tibzoo", true],
+            ["nrhiav", true],
+            ["mloog", true],
+            ["Ciali", true],
+            ["qhib", true],
+            ["suab", true],
+            ["taij", true],
+            ["tsa", true],
+          ],
+        ],
+        [
+          "2:6",
+          "Tus TSWV yog tus uas pub tswvyim rau tibneeg; txoj kev txawjntse thiab kev totaub yog los ntawm Nws los.",
+          [
+            ["tus TSWV", false],
+            ["kev totaub", false],
+            ["txawjntse", false],
+            ["tswvyim", false],
+            ["tibneeg", false],
+            ["ntawm", false],
+            ["pub", false],
+            ["kev hwm", true],
+            ["Vajtswv", true],
+            ["paub", true],
+            ["ncaj rau", true],
+            ["ncajncees", true],
+            ["tivthaiv", true],
+            ["tsomkwm", true],
+            ["lwmtus", true],
+          ],
+        ],
+        [
+          "2:8",
+          "Nws tsomkwm cov neeg uas ua ncaj rau lwmtus, thiab Nws tivthaiv cov neeg uas ncajncees rau Nws.",
+          [
+            ["ncaj rau", false],
+            ["ncajncees", false],
+            ["tivthaiv", false],
+            ["tsomkwm", false],
+            ["lwmtus", false],
+            ["neeg", false],
+            ["tus TSWV", true],
+            ["kev totaub", true],
+            ["txawjntse", true],
+            ["tswvyim", true],
+            ["ntawm", true],
+            ["pub", true],
+            ["thoobtsib", true],
+            ["kev hwm", true],
+            ["Vajtswv", true],
+          ],
+        ],
+        [
+          "2:11",
+          "Koj txoj kev thoobtsib thiab txoj kev totaub yuav tsomkwm koj",
+          [
+            ["kev totaub", false],
+            ["thoobtsib", false],
+            ["tsomkwm", false],
+            ["ncaj rau", true],
+            ["ncajncees", true],
+            ["tivthaiv", true],
+            ["lwmtus", true],
+            ["neeg", true],
+            ["tus TSWV", true],
+            ["txawjntse", true],
+            ["tswvyim", true],
+            ["ntawm", true],
+            ["pub", true],
+            ["kev hwm", true],
+            ["Vajtswv", true],
+          ],
+        ],
+        [
+          "3:5-6",
+          "Tsosiab rau tus TSWV kom kawg koj lub siab lub ntsws; tsis txhob tsosiab rau koj tej kev txawjntse. Txhua yam uas koj ua, koj yuavtsum ncontsoov tus TSWV, Nws thiaj yuav qhia txojkev ncaj rau koj taug.",
+          [
+            ["tus TSWV", false],
+            ["lub siab", false],
+            ["ncaj rau", false],
+            ["txawjntse", false],
+            ["ncontsoov", false],
+            ["yuavtsum", false],
+            ["Tsosiab", false],
+            ["txojkev", false],
+            ["ntsws", false],
+            ["txhob", false],
+            ["Txhua", false],
+            ["thiaj", false],
+            ["kawg", false],
+            ["qhia", false],
+            ["taug", false],
+          ],
+        ],
+        [
+          "3:7",
+          "Tsis txhob xav tias koj yog tus uas ntse heev, tiamsis yuavtsum paub ntshai tus TSWV thiab tsis txhob mus ua kev txhaum.",
+          [
+            ["tus TSWV", false],
+            ["paub ntshai", false],
+            ["kev txhaum", false],
+            ["yuavtsum", false],
+            ["tiamsis", false],
+            ["txhob", false],
+            ["tias", false],
+            ["ntse", false],
+            ["heev", false],
+            ["xav", false],
+            ["lub siab", true],
+            ["ncaj rau", true],
+            ["ncontsoov", true],
+            ["Tsosiab", true],
+            ["txojkev", true],
+          ],
+        ],
+        [
+          "3:9-10",
+          "Ciali hwm tus TSWV los ntawm qhov uas muab tagnrho koj tej qoobloo thawj phaum coj mus fij rau Nws. Yog koj ua li ntawd, koj yuav muaj qoobloo puv txhab, thiab koj yuav muaj cawv txivhmab ntau heev tsis muaj hub ntim tag.",
+          [
+            ["tus TSWV", false],
+            ["txivhmab", false],
+            ["tagnrho", false],
+            ["qoobloo", false],
+            ["Ciali", false],
+            ["ntawm", false],
+            ["thawj", false],
+            ["phaum", false],
+            ["txhab", false],
+            ["qhov", false],
+            ["muab", false],
+            ["cawv", false],
+            ["ntau", false],
+            ["heev", false],
+            ["ntim", false],
+          ],
+        ],
+        [
+          "3:11-12",
+          "Kuv tub 'e, ciali txais yuav tus TSWV tej lus qhuabntuas thiab tsis txhob chim thaum Nws qhuabqhia koj. Tus TSWV qhuabntuas tus uas Nws hlub, yam li leejtxiv qhuabntuas tus tub uas nws txaussiab rau.",
+          [
+            ["tus TSWV", false],
+            ["tej lus", false],
+            ["qhuabntuas", false],
+            ["qhuabqhia", false],
+            ["txaussiab", false],
+            ["leejtxiv", false],
+            ["ciali", false],
+            ["txais", false],
+            ["txhob", false],
+            ["thaum", false],
+            ["chim", false],
+            ["hlub", false],
+            ["tub", false],
+            ["txivhmab", true],
+            ["tagnrho", true],
+          ],
+        ],
+        [
+          "3:13",
+          "Tus uas nrhiav tau tswvyim thiab muaj kev totaub, tus ntawd muaj kev kajsiab lug,",
+          [
+            ["kev totaub", false],
+            ["tswvyim", false],
+            ["kajsiab", false],
+            ["nrhiav", false],
+            ["lug", false],
+            ["tus TSWV", true],
+            ["tej lus", true],
+            ["qhuabntuas", true],
+            ["qhuabqhia", true],
+            ["txaussiab", true],
+            ["leejtxiv", true],
+            ["ciali", true],
+            ["txais", true],
+            ["txhob", true],
+            ["thaum", true],
+          ],
+        ],
+        [
+          "3:15",
+          "Tswvyim muajnqis tshaj tej saw kub; tej uas koj ntshaw yeej tsis muaj ib yam yuav piv tau lub tswvyim ntawd li.",
+          [
+            ["lub tswvyim", false],
+            ["muajnqis", false],
+            ["ntshaw", false],
+            ["tshaj", false],
+            ["yeej", false],
+            ["saw", false],
+            ["kub", false],
+            ["piv", false],
+            ["kev totaub", true],
+            ["kajsiab", true],
+            ["nrhiav", true],
+            ["lug", true],
+            ["tus TSWV", true],
+            ["tej lus", true],
+            ["qhuabntuas", true],
+          ],
+        ],
+        [
+          "4:7",
+          "Qhov tseemceeb tshajplaws uas koj ua yog muab kom tau lub tswvyim. Koj xav tau dabtsi los xij, yuavtsum nrhiav kom tau txoj kev thoobtsib.",
+          [
+            ["lub tswvyim", false],
+            ["tshajplaws", false],
+            ["tseemceeb", false],
+            ["thoobtsib", false],
+            ["yuavtsum", false],
+            ["dabtsi", false],
+            ["nrhiav", false],
+            ["Qhov", false],
+            ["muab", false],
+            ["xav", false],
+            ["xij", false],
+            ["kev kawm", true],
+            ["Ncontsoov", true],
+            ["tsotseg", true],
+            ["txojsia", true],
+          ],
+        ],
+        [
+          "4:13",
+          "Ncontsoov tej uas koj tau kawm los lawm, tsis txhob muab tsotseg. Ceev tej kev kawm no kom zoo, vim tej ntawd yog koj txojsia.",
+          [
+            ["kev kawm", false],
+            ["Ncontsoov", false],
+            ["tsotseg", false],
+            ["txojsia", false],
+            ["txhob", false],
+            ["lawm", false],
+            ["muab", false],
+            ["Ceev", false],
+            ["zoo", false],
+            ["vim", false],
+            ["lub tswvyim", true],
+            ["tshajplaws", true],
+            ["tseemceeb", true],
+            ["thoobtsib", true],
+            ["yuavtsum", true],
+          ],
+        ],
+        [
+          "4:18",
+          "Txojkev uas cov neeg ncajncees taug mas zoo yam li thaum lub hnub tabtom tawm tuaj, pomkev txoog thiab ntsa zujzus mus txog rau thaum tshav kub lawm.",
+          [
+            ["ncajncees", false],
+            ["Txojkev", false],
+            ["tabtom", false],
+            ["pomkev", false],
+            ["zujzus", false],
+            ["thaum", false],
+            ["txoog", false],
+            ["tshav", false],
+            ["neeg", false],
+            ["taug", false],
+            ["hnub", false],
+            ["tawm", false],
+            ["tuaj", false],
+            ["ntsa", false],
+            ["lawm", false],
+          ],
+        ],
+        [
+          "4:22",
+          "Tej lus no yuav pub txojsia thiab kev nojqab nyobzoo rau txhua tus uas totaub tej lus ntawd.",
+          [
+            ["tej lus", false],
+            ["txojsia", false],
+            ["nyobzoo", false],
+            ["nojqab", false],
+            ["totaub", false],
+            ["txhua", false],
+            ["pub", false],
+            ["ncajncees", true],
+            ["Txojkev", true],
+            ["tabtom", true],
+            ["pomkev", true],
+            ["zujzus", true],
+            ["thaum", true],
+            ["txoog", true],
+            ["tshav", true],
+          ],
+        ],
+        [
+          "4:23",
+          "Yuavtsum ua tibzoo tswj koj txoj kev xav, rauqhov koj lub neej yeej mus raws nraim li koj tej kev xav ntawd.",
+          [
+            ["kev xav", false],
+            ["Yuavtsum", false],
+            ["rauqhov", false],
+            ["tibzoo", false],
+            ["nraim", false],
+            ["tswj", false],
+            ["neej", false],
+            ["yeej", false],
+            ["raws", false],
+            ["tej lus", true],
+            ["txojsia", true],
+            ["nyobzoo", true],
+            ["nojqab", true],
+            ["totaub", true],
+            ["txhua", true],
+          ],
+        ],
+        [
+          "4:23,27",
+          "Yuavtsum ua tibzoo tswj koj txoj kev xav, rauqhov koj lub neej yeej mus raws nraim li koj tej kev xav ntawd. Tsis txhob lem mus rau sab xis lossis sab laug; tsis txhob cia koj txhais kotaw taug kev mus ua phem.",
+          [
+            ["ua phem", false],
+            ["kev xav", false],
+            ["Yuavtsum", false],
+            ["rauqhov", false],
+            ["tibzoo", false],
+            ["lossis", false],
+            ["txhais", false],
+            ["nraim", false],
+            ["txhob", false],
+            ["kotaw", false],
+            ["tswj", false],
+            ["neej", false],
+            ["yeej", false],
+            ["raws", false],
+            ["laug", false],
+          ],
+        ],
+        [
+          "5:3-4",
+          "Luag tej pojniam daim dincauj mas qabzib npaum nkaus li zib ntab thiab nws tej lushais mas ntaug npaum nkaus roj txivntoo, tiamsis thaum kawg, qhov uas nws tseg rau koj ces yog kev iab kev daw thiab kev mobsiab cuag riam hlais xwb.",
+          [
+            ["txivntoo", false],
+            ["pojniam", false],
+            ["dincauj", false],
+            ["lushais", false],
+            ["tiamsis", false],
+            ["mobsiab", false],
+            ["qabzib", false],
+            ["npaum", false],
+            ["nkaus", false],
+            ["ntaug", false],
+            ["thaum", false],
+            ["hlais", false],
+            ["Luag", false],
+            ["daim", false],
+            ["ntab", false],
+          ],
+        ],
+        [
+          "5:8",
+          "Yuavtsum nyob deb-deb ntawm tus pojniam uas nyuamqhuav hais tas los no! Tsis txhob mus ze ntawm nws lub qhovrooj hlo li!",
+          [
+            ["nyuamqhuav", false],
+            ["Yuavtsum", false],
+            ["qhovrooj", false],
+            ["deb-deb", false],
+            ["pojniam", false],
+            ["ntawm", false],
+            ["txhob", false],
+            ["nyob", false],
+            ["hais", false],
+            ["tas", false],
+            ["hlo", false],
+            ["txivntoo", true],
+            ["dincauj", true],
+            ["tiamsis", true],
+            ["mobsiab", true],
+          ],
+        ],
+        [
+          "5:15",
+          "Yuavtsum ncajncees rau koj tus pojniam thiab muab koj txoj kev hlub rau nws tibleeg xwb.",
+          [
+            ["kev hlub", false],
+            ["ncajncees", false],
+            ["Yuavtsum", false],
+            ["pojniam", false],
+            ["tibleeg", false],
+            ["muab", false],
+            ["xwb", false],
+            ["nyuamqhuav", true],
+            ["qhovrooj", true],
+            ["deb-deb", true],
+            ["ntawm", true],
+            ["txhob", true],
+            ["nyob", true],
+            ["hais", true],
+            ["tas", true],
+          ],
+        ],
+        [
+          "5:18-19",
+          "Yogli ntawd, ciali txaussiab rau koj tus pojniam thiab nrhiav kev zoosiab nrog tus hluasnkauj uas koj yuav thaum koj tseem hluas— nws zoonkauj thiab ntxim hlub yam nkaus li tus xyuas muaslwj. Cia nws lub xubntiag ua chaw sovsiab rau koj; cia nws txoj kev hlub ua rau koj muaj kev kajsiab.",
+          [
+            ["kev hlub", false],
+            ["hluasnkauj", false],
+            ["txaussiab", false],
+            ["zoonkauj", false],
+            ["xubntiag", false],
+            ["pojniam", false],
+            ["zoosiab", false],
+            ["muaslwj", false],
+            ["sovsiab", false],
+            ["kajsiab", false],
+            ["nrhiav", false],
+            ["Yogli", false],
+            ["ciali", false],
+            ["thaum", false],
+            ["tseem", false],
+          ],
+        ],
+        [
+          "5:21",
+          "Tus TSWV pom txhua yam uas koj ua. Koj mus qhovtwg los Nws yeej ntsiantsoov koj.",
+          [
+            ["tus TSWV", false],
+            ["ntsiantsoov", false],
+            ["qhovtwg", false],
+            ["txhua", false],
+            ["yeej", false],
+            ["pom", false],
+            ["kev hlub", true],
+            ["hluasnkauj", true],
+            ["txaussiab", true],
+            ["zoonkauj", true],
+            ["xubntiag", true],
+            ["pojniam", true],
+            ["zoosiab", true],
+            ["muaslwj", true],
+            ["sovsiab", true],
+          ],
+        ],
+        [
+          "6:6",
+          "Tsimnyog cov neeg tubnkeeg mus kawm ntawm ntsaum seb ntsaum ua neej licas, kom lawv thiajli muaj tswvyim.",
+          [
+            ["ua neej", false],
+            ["Tsimnyog", false],
+            ["tubnkeeg", false],
+            ["thiajli", false],
+            ["tswvyim", false],
+            ["ntsaum", false],
+            ["ntawm", false],
+            ["licas", false],
+            ["neeg", false],
+            ["kawm", false],
+            ["seb", false],
+            ["tsaugzog", true],
+            ["txomnyem", true],
+            ["ibpliag", true],
+            ["Tiamsis", true],
+          ],
+        ],
+        [
+          "6:10-11",
+          "Nws hais tias, “Kuv tseem yuav pw ib nyuag tsig zog, qimuag, thiab khawm tes so ibpliag tso.” Tiamsis thaum nws tseem pw tsaugzog, kev txomnyem yuav los raug nws yam li tus tubsab uas nqa qws tuaj huab nws.",
+          [
+            ["tsaugzog", false],
+            ["txomnyem", false],
+            ["ibpliag", false],
+            ["Tiamsis", false],
+            ["qimuag", false],
+            ["tubsab", false],
+            ["tseem", false],
+            ["nyuag", false],
+            ["khawm", false],
+            ["thaum", false],
+            ["hais", false],
+            ["tias", false],
+            ["tsig", false],
+            ["raug", false],
+            ["tuaj", false],
+          ],
+        ],
+        [
+          "6:10-11,16-19",
+          "Nws hais tias, “Kuv tseem yuav pw ib nyuag tsig zog, qimuag, thiab khawm tes so ibpliag tso.” Tiamsis thaum nws tseem pw tsaugzog, kev txomnyem yuav los raug nws yam li tus tubsab uas nqa qws tuaj huab nws. Muaj xya yam uas tus TSWV ntxub kawg nkaus thiab tiv tsis taus li: lub qhovmuag uas qauj les, tus nplaig uas haislus dag, txhais tes uas tua tej neeg tsis muaj txhaum, lub siab uas ntaus tswvyim ua phem, txhais kotaw uas majnroos mus ua kev phem, ua timkhawv tsis tseeb ib zaug dhau rau ib zaug, thiab tus neeg uas nkawg xaiv ua kom tsev neeg muaj teebmeem.",
+          [
+            ["tus TSWV", false],
+            ["kev phem", false],
+            ["ua phem", false],
+            ["lub siab", false],
+            ["tsaugzog", false],
+            ["txomnyem", false],
+            ["qhovmuag", false],
+            ["majnroos", false],
+            ["timkhawv", false],
+            ["teebmeem", false],
+            ["ibpliag", false],
+            ["Tiamsis", false],
+          ],
+        ],
+        [
+          "6:20",
+          "Kuv tub 'e, ciali ua rawsli koj txiv tej lus qhia thiab tsis txhob tso koj niam tej lus qhia povtseg.",
+          [
+            ["tej lus", false],
+            ["lus qhia", false],
+            ["povtseg", false],
+            ["rawsli", false],
+            ["ciali", false],
+            ["txhob", false],
+            ["txiv", false],
+            ["niam", false],
+            ["tub", false],
+            ["tso", false],
+            ["tus TSWV", true],
+            ["kev phem", true],
+            ["ua phem", true],
+            ["lub siab", true],
+            ["tsaugzog", true],
+          ],
+        ],
+        [
+          "6:23",
+          "Rauqhov tej lus qhia ntawd yog lub teeb ci pomkev, thiab tej lus qhuabqhia ntawd yuav qhia koj kev ua neej.",
+          [
+            ["tej lus", false],
+            ["lus qhia", false],
+            ["ua neej", false],
+            ["qhuabqhia", false],
+            ["Rauqhov", false],
+            ["pomkev", false],
+            ["teeb", false],
+            ["povtseg", true],
+            ["rawsli", true],
+            ["ciali", true],
+            ["txhob", true],
+            ["txiv", true],
+            ["niam", true],
+            ["tub", true],
+            ["tso", true],
+          ],
+        ],
+        [
+          "7:2",
+          "Ua rawsli kuv tej lus xaaj, koj thiaj yuav muaj txojsia nyob. Koj yuavtsum ceev kuv tej lus qhia, ib yam li koj ceev koj lub qhovmuag.",
+          [
+            ["tej lus", false],
+            ["lus qhia", false],
+            ["yuavtsum", false],
+            ["qhovmuag", false],
+            ["txojsia", false],
+            ["rawsli", false],
+            ["thiaj", false],
+            ["xaaj", false],
+            ["nyob", false],
+            ["ceev", false],
+            ["nruabsiab", true],
+            ["sijhawm", true],
+            ["Khaws", true],
+            ["txhua", true],
+            ["muab", true],
+          ],
+        ],
+        [
+          "7:3",
+          "Khaws kuv tej lus qhia txhua lub sijhawm; muab sau kiag cia rau nruabsiab.",
+          [
+            ["tej lus", false],
+            ["lus qhia", false],
+            ["nruabsiab", false],
+            ["sijhawm", false],
+            ["Khaws", false],
+            ["txhua", false],
+            ["muab", false],
+            ["kiag", false],
+            ["sau", false],
+            ["cia", false],
+            ["yuavtsum", true],
+            ["qhovmuag", true],
+            ["txojsia", true],
+            ["rawsli", true],
+            ["thiaj", true],
+          ],
+        ],
+        [
+          "7:4",
+          "Suav hais tias lub tswvyim yog koj tus muam, thiab kev thoobtsib yog koj tus phoojywg zoo.",
+          [
+            ["lub tswvyim", false],
+            ["thoobtsib", false],
+            ["phoojywg", false],
+            ["Suav", false],
+            ["hais", false],
+            ["tias", false],
+            ["muam", false],
+            ["zoo", false],
+            ["tej lus", true],
+            ["lus qhia", true],
+            ["nruabsiab", true],
+            ["sijhawm", true],
+            ["Khaws", true],
+            ["txhua", true],
+            ["muab", true],
+          ],
+        ],
+        [
+          "7:25",
+          "Tsis txhob pub tej pojniam uas zoo li ntawd ntxias tau nej lub siab; tsis txhob raws nws mus.",
+          [
+            ["lub siab", false],
+            ["pojniam", false],
+            ["ntxias", false],
+            ["txhob", false],
+            ["raws", false],
+            ["pub", false],
+            ["zoo", false],
+            ["lub tswvyim", true],
+            ["thoobtsib", true],
+            ["phoojywg", true],
+            ["Suav", true],
+            ["hais", true],
+            ["tias", true],
+            ["muam", true],
+            ["txojkev", true],
+          ],
+        ],
+        [
+          "7:27",
+          "Nws lub tsev, ces yog txojkev mus rau hauv tubtuag teb. Nws lub chav pw ces yog chav kev tuag ntag.",
+          [
+            ["txojkev", false],
+            ["tubtuag", false],
+            ["tsev", false],
+            ["hauv", false],
+            ["chav", false],
+            ["ntag", false],
+            ["teb", false],
+            ["lub siab", true],
+            ["pojniam", true],
+            ["ntxias", true],
+            ["txhob", true],
+            ["raws", true],
+            ["pub", true],
+            ["zoo", true],
+            ["lub tswvyim", true],
+          ],
+        ],
+        [
+          "8:10-11",
+          "Ciali khaws kuv tej lus qhia, zoo dua li khaws tej nyiajtxiag; khaws tej kev txawjntse, zoo dua li khaws tej tseem kub.“Kuv yog lub tswvyim, kuv zoo dua tej hlaws muajnqis; txhua yam uas nej ntshaw yeej piv tsis tau kuv li.",
+          [
+            ["tej lus", false],
+            ["lus qhia", false],
+            ["lub tswvyim", false],
+            ["nyiajtxiag", false],
+            ["txawjntse", false],
+            ["muajnqis", false],
+            ["ntshaw", false],
+            ["Ciali", false],
+            ["khaws", false],
+            ["tseem", false],
+            ["hlaws", false],
+            ["txhua", false],
+            ["yeej", false],
+            ["zoo", false],
+            ["dua", false],
+          ],
+        ],
+        [
+          "8:13",
+          "Kev hwm tus TSWV, yog kev ntxub txoj kev phem; kuv ntxub kev khavtheeb thiab kev muabhlob, kev ua phem thiab kev ntxeevxaiv.",
+          [
+            ["tus TSWV", false],
+            ["kev hwm", false],
+            ["kev phem", false],
+            ["ua phem", false],
+            ["ntxeevxaiv", false],
+            ["khavtheeb", false],
+            ["muabhlob", false],
+            ["ntxub", false],
+            ["tej lus", true],
+            ["lus qhia", true],
+            ["lub tswvyim", true],
+            ["nyiajtxiag", true],
+            ["txawjntse", true],
+            ["muajnqis", true],
+            ["ntshaw", true],
+          ],
+        ],
+        [
+          "8:17",
+          "Kuv hlub cov uas hlub kuv; tus uas nrhiav kuv yeej yuav ntsib kuv.",
+          [
+            ["nrhiav", false],
+            ["ntsib", false],
+            ["hlub", false],
+            ["yeej", false],
+            ["tus TSWV", true],
+            ["kev hwm", true],
+            ["kev phem", true],
+            ["ua phem", true],
+            ["ntxeevxaiv", true],
+            ["khavtheeb", true],
+            ["muabhlob", true],
+            ["ntxub", true],
+            ["chivkeeb", true],
+            ["ntiajteb", true],
+            ["uantej", true],
+          ],
+        ],
+        [
+          "8:22-23",
+          "“Tus TSWV xub tsim kuv uantej txhua yam huv tibsi, yog thawj yam uas Nws ua, thaum ub los lawm. Nws yeej tsim kuv puag thaum chivkeeb los, kuv yog thawj yam uas nyob uantej lub ntiajteb no.",
+          [
+            ["tus TSWV", false],
+            ["chivkeeb", false],
+            ["ntiajteb", false],
+            ["uantej", false],
+            ["txhua", false],
+            ["tibsi", false],
+            ["thawj", false],
+            ["thaum", false],
+            ["tsim", false],
+            ["lawm", false],
+            ["yeej", false],
+            ["puag", false],
+            ["nyob", false],
+            ["xub", false],
+            ["huv", false],
+          ],
+        ],
+        [
+          "8:35-36",
+          "Cov uas nrhiav tau kuv yog lawv nrhiav tau txojsia, thiab tus TSWV yuav txaussiab rau lawv. Cov nrhiav tsis tau kuv yog cov uas ua rau lawv tuskheej raug mob; leejtwg ntxub kuv ces yog nws nyiam kev tuag.”",
+          [
+            ["tus TSWV", false],
+            ["txaussiab", false],
+            ["tuskheej", false],
+            ["txojsia", false],
+            ["leejtwg", false],
+            ["nrhiav", false],
+            ["ntxub", false],
+            ["nyiam", false],
+            ["raug", false],
+            ["tuag", false],
+            ["mob", false],
+            ["chivkeeb", true],
+            ["ntiajteb", true],
+            ["uantej", true],
+            ["txhua", true],
+          ],
+        ],
+        [
+          "9:1",
+          "Lub tswvyim ua nws lub tsev, thiab txhos xya tus ncej txheem lub tsev ntawd.",
+          [
+            ["lub tswvyim", false],
+            ["txheem", false],
+            ["txhos", false],
+            ["tsev", false],
+            ["ncej", false],
+            ["xya", false],
+            ["thoobtsib", true],
+            ["txawjntse", true],
+            ["txojkev", true],
+            ["txojsia", true],
+            ["Ciali", true],
+            ["thiaj", true],
+            ["tseg", true],
+            ["taug", true],
+            ["tso", true],
+          ],
+        ],
+        [
+          "9:6",
+          "Ciali tso txojkev tsis thoobtsib tseg, nej thiaj yuav muaj txojsia. Ciali taug txojkev txawjntse.”",
+          [
+            ["thoobtsib", false],
+            ["txawjntse", false],
+            ["txojkev", false],
+            ["txojsia", false],
+            ["Ciali", false],
+            ["thiaj", false],
+            ["tseg", false],
+            ["taug", false],
+            ["tso", false],
+            ["lub tswvyim", true],
+            ["txheem", true],
+            ["txhos", true],
+            ["tsev", true],
+            ["ncej", true],
+            ["xya", true],
+          ],
+        ],
+        [
+          "9:9",
+          "Txhua yam uas koj hais rau cov neeg txawjntse yuav ua rau lawv ntse ntxiv. Tej uas koj qhia rau cov neeg ncajncees yuav pab kom lawv muaj kev txawjntse ntxiv xwb.",
+          [
+            ["txawjntse", false],
+            ["ncajncees", false],
+            ["Txhua", false],
+            ["ntxiv", false],
+            ["hais", false],
+            ["neeg", false],
+            ["qhia", false],
+            ["pab", false],
+            ["xwb", false],
+            ["thoobtsib", true],
+            ["txojkev", true],
+            ["txojsia", true],
+            ["Ciali", true],
+            ["thiaj", true],
+            ["tseg", true],
+          ],
+        ],
+        [
+          "9:6,10",
+          "Ciali tso txojkev tsis thoobtsib tseg, nej thiaj yuav muaj txojsia. Ciali taug txojkev txawjntse.” Kev hwm tus TSWV, yog lub hauvpaus ntawm lub tswvyim. Kev paub tus uas Dawbhuv, yog txoj kev thoobtsib.",
+          [
+            ["tus TSWV", false],
+            ["kev hwm", false],
+            ["lub tswvyim", false],
+            ["thoobtsib", false],
+            ["txawjntse", false],
+            ["hauvpaus", false],
+            ["txojkev", false],
+            ["txojsia", false],
+            ["Dawbhuv", false],
+            ["Ciali", false],
+            ["thiaj", false],
+            ["ntawm", false],
+            ["tseg", false],
+            ["taug", false],
+            ["paub", false],
+          ],
+        ],
+        [
+          "9:12",
+          "Yog koj muaj tswvyim, mas yuav zoo rau koj heev, tiamsis yog koj tsis kam txais yuav lub tswvyim, koj yog tus yuav raug kev txomnyem.",
+          [
+            ["lub tswvyim", false],
+            ["txomnyem", false],
+            ["tiamsis", false],
+            ["txais", false],
+            ["heev", false],
+            ["raug", false],
+            ["zoo", false],
+            ["kam", false],
+            ["tus TSWV", true],
+            ["kev hwm", true],
+            ["thoobtsib", true],
+            ["txawjntse", true],
+            ["hauvpaus", true],
+            ["txojkev", true],
+            ["txojsia", true],
+          ],
+        ],
+        [
+          "10:4",
+          "Kev tubnkeeg yuav ua rau koj pluag, tiamsis kev nquag yuav ua rau koj npluanuj.",
+          [
+            ["tubnkeeg", false],
+            ["npluanuj", false],
+            ["tiamsis", false],
+            ["pluag", false],
+            ["nquag", false],
+            ["ua neej", true],
+            ["sawvdaws", true],
+            ["tibneeg", true],
+            ["tsosiab", true],
+            ["nkhaus", true],
+            ["ncaj", true],
+            ["yeej", true],
+            ["paub", true],
+            ["lug", true],
+            ["xwb", true],
+          ],
+        ],
+        [
+          "10:9",
+          "Tus tibneeg ncaj yeej ua neej tsosiab lug, tiamsis tus neeg nkhaus sawvdaws yeej yuav paub xwb.",
+          [
+            ["ua neej", false],
+            ["sawvdaws", false],
+            ["tibneeg", false],
+            ["tsosiab", false],
+            ["tiamsis", false],
+            ["nkhaus", false],
+            ["ncaj", false],
+            ["yeej", false],
+            ["paub", false],
+            ["lug", false],
+            ["xwb", false],
+            ["tubnkeeg", true],
+            ["npluanuj", true],
+            ["pluag", true],
+            ["nquag", true],
+          ],
+        ],
+        [
+          "10:12",
+          "Kev ntxub do kom muaj teebmeem, tiamsis kev hlub zam tau txhua yam kev txhaum.",
+          [
+            ["kev hlub", false],
+            ["kev txhaum", false],
+            ["teebmeem", false],
+            ["tiamsis", false],
+            ["ntxub", false],
+            ["txhua", false],
+            ["zam", false],
+            ["ua neej", true],
+            ["sawvdaws", true],
+            ["tibneeg", true],
+            ["tsosiab", true],
+            ["nkhaus", true],
+            ["ncaj", true],
+            ["yeej", true],
+            ["paub", true],
+          ],
+        ],
+        [
+          "10:19",
+          "Koj yim ntau ncauj, yimhuab yoojyim rau koj ua txhaum. Yog koj ntse, koj yuav kaw koj lub ncauj.",
+          [
+            ["yimhuab", false],
+            ["yoojyim", false],
+            ["txhaum", false],
+            ["ncauj", false],
+            ["ntau", false],
+            ["ntse", false],
+            ["kaw", false],
+            ["kev hlub", true],
+            ["teebmeem", true],
+            ["tiamsis", true],
+            ["ntxub", true],
+            ["txhua", true],
+            ["zam", true],
+            ["tus TSWV", true],
+            ["koobhmoov", true],
+          ],
+        ],
+        [
+          "10:22",
+          "Twb yog tus TSWV foom koobhmoov rau koj, koj thiaj muajtxiag npluanuj. Qhov koj khwv yeej tsis ua rau koj npluanuj tshaj ntawd.",
+          [
+            ["tus TSWV", false],
+            ["koobhmoov", false],
+            ["muajtxiag", false],
+            ["npluanuj", false],
+            ["thiaj", false],
+            ["tshaj", false],
+            ["foom", false],
+            ["Qhov", false],
+            ["khwv", false],
+            ["yeej", false],
+            ["Twb", false],
+            ["yimhuab", true],
+            ["yoojyim", true],
+            ["txhaum", true],
+            ["ncauj", true],
+          ],
+        ],
+        [
+          "11:1",
+          "Tus TSWV ntxub rab teev uas ntxo luag, tiamsis Nws txaussiab rau rab teev uas luj ncajncees.",
+          [
+            ["tus TSWV", false],
+            ["txaussiab", false],
+            ["ncajncees", false],
+            ["tiamsis", false],
+            ["ntxub", false],
+            ["teev", false],
+            ["ntxo", false],
+            ["luag", false],
+            ["rab", false],
+            ["luj", false],
+            ["khavtheeb", true],
+            ["ntsejmuag", true],
+            ["txawjntse", true],
+            ["hwjchim", true],
+            ["neeg", true],
+          ],
+        ],
+        [
+          "11:2",
+          "Tus neeg khavtheeb yuav poob ntsejmuag, tiamsis tus neeg txawjntse paub txo hwjchim.",
+          [
+            ["khavtheeb", false],
+            ["ntsejmuag", false],
+            ["txawjntse", false],
+            ["tiamsis", false],
+            ["hwjchim", false],
+            ["neeg", false],
+            ["poob", false],
+            ["paub", false],
+            ["txo", false],
+            ["tus TSWV", true],
+            ["txaussiab", true],
+            ["ncajncees", true],
+            ["ntxub", true],
+            ["teev", true],
+            ["luag", true],
+          ],
+        ],
+        [
+          "11:14",
+          "Lub tebchaws yuav puastsuaj yog tsis muaj kev tswjhwm zoo. Muaj coob tus tuavxam yuav ua rau muaj kev ruaj-khov.",
+          [
+            ["puastsuaj", false],
+            ["ruaj-khov", false],
+            ["tebchaws", false],
+            ["tswjhwm", false],
+            ["tuavxam", false],
+            ["coob", false],
+            ["zoo", false],
+            ["khavtheeb", true],
+            ["ntsejmuag", true],
+            ["txawjntse", true],
+            ["tiamsis", true],
+            ["hwjchim", true],
+            ["neeg", true],
+            ["poob", true],
+            ["paub", true],
+          ],
+        ],
+        [
+          "11:25",
+          "Ua neeg siabdawb siabzoo, koj thiaj yuav vammeej. Pab lwmtus, luag thiaj yuav pab koj.",
+          [
+            ["siabdawb", false],
+            ["siabzoo", false],
+            ["vammeej", false],
+            ["lwmtus", false],
+            ["thiaj", false],
+            ["neeg", false],
+            ["luag", false],
+            ["Pab", false],
+            ["puastsuaj", true],
+            ["ruaj-khov", true],
+            ["tebchaws", true],
+            ["tswjhwm", true],
+            ["tuavxam", true],
+            ["coob", true],
+            ["ncajncees", true],
+          ],
+        ],
+        [
+          "11:28",
+          "Cov tibneeg uas tsosiab rau lawv txoj kev npluanuj, yuav poob yam li tej nplooj thaum lub caij nplooj ntoos zeeg, tiamsis cov neeg uas ncajncees yuav vammeej ntsuab yam li tej nplooj thaum lub caij nplooj ntoos hlav.",
+          [
+            ["ncajncees", false],
+            ["npluanuj", false],
+            ["tibneeg", false],
+            ["tsosiab", false],
+            ["tiamsis", false],
+            ["vammeej", false],
+            ["nplooj", false],
+            ["ntsuab", false],
+            ["thaum", false],
+            ["ntoos", false],
+            ["poob", false],
+            ["caij", false],
+            ["zeeg", false],
+            ["hlav", false],
+            ["siabdawb", true],
+          ],
+        ],
+        [
+          "12:1",
+          "Tus uas nyiam kev qhuabntuas, yog nws nyiam kev txawjntse. Tus uas tsis nyiam kev qhuabntuas, nws yog neeg ruam.",
+          [
+            ["qhuabntuas", false],
+            ["txawjntse", false],
+            ["nyiam", false],
+            ["neeg", false],
+            ["ruam", false],
+            ["tsiajtxhu", true],
+            ["siabphem", true],
+            ["tsimtxom", true],
+            ["siabzoo", true],
+            ["tiamsis", true],
+            ["yeej", true],
+            ["lub tswvyim", true],
+            ["thiajli", true],
+            ["lwmtus", true],
+            ["tsuas", true],
+          ],
+        ],
+        [
+          "12:10",
+          "Tus neeg siabzoo yeej tu nws tej tsiajtxhu zoo, tiamsis cov neeg siabphem yeej tsimtxom lawv tej tsiajtxhu.",
+          [
+            ["tsiajtxhu", false],
+            ["siabphem", false],
+            ["tsimtxom", false],
+            ["siabzoo", false],
+            ["tiamsis", false],
+            ["neeg", false],
+            ["yeej", false],
+            ["qhuabntuas", true],
+            ["txawjntse", true],
+            ["nyiam", true],
+            ["ruam", true],
+            ["lub tswvyim", true],
+            ["thiajli", true],
+            ["lwmtus", true],
+            ["tsuas", true],
+          ],
+        ],
+        [
+          "12:15",
+          "Cov neeg ruam tsuas xav tias lawv thiajli yog tus yog, tiamsis cov uas mloog lwmtus lub tswvyim, yog neeg ntse.",
+          [
+            ["lub tswvyim", false],
+            ["thiajli", false],
+            ["tiamsis", false],
+            ["lwmtus", false],
+            ["tsuas", false],
+            ["mloog", false],
+            ["neeg", false],
+            ["ruam", false],
+            ["tias", false],
+            ["ntse", false],
+            ["xav", false],
+            ["tsiajtxhu", true],
+            ["siabphem", true],
+            ["tsimtxom", true],
+            ["siabzoo", true],
+          ],
+        ],
+        [
+          "12:18",
+          "Lolus uas tsis ua zoo xav mam hais, mas mob npaum nkaus li ntaj hlais, tiamsis tus neeg txawjntse lolus, nplig tau lub siab.",
+          [
+            ["lub siab", false],
+            ["txawjntse", false],
+            ["tiamsis", false],
+            ["Lolus", false],
+            ["npaum", false],
+            ["nkaus", false],
+            ["hlais", false],
+            ["nplig", false],
+            ["hais", false],
+            ["ntaj", false],
+            ["neeg", false],
+            ["zoo", false],
+            ["xav", false],
+            ["mam", false],
+            ["mob", false],
+          ],
+        ],
+        [
+          "12:22",
+          "Tus TSWV ntxub tus neeg haislus dag, tiamsis Nws txaussiab rau tus neeg uas haislus tseeb.",
+          [
+            ["tus TSWV", false],
+            ["txaussiab", false],
+            ["haislus", false],
+            ["tiamsis", false],
+            ["ntxub", false],
+            ["tseeb", false],
+            ["neeg", false],
+            ["dag", false],
+            ["lub siab", true],
+            ["txawjntse", true],
+            ["Lolus", true],
+            ["npaum", true],
+            ["nkaus", true],
+            ["hlais", true],
+            ["nplig", true],
+          ],
+        ],
+        [
+          "13:3",
+          "Tus uas tswj nws lub ncauj yog nws ceev nws txojsia, tiamsis tus uas ntau ncauj yuav raug kev puastsuaj.",
+          [
+            ["puastsuaj", false],
+            ["txojsia", false],
+            ["tiamsis", false],
+            ["ncauj", false],
+            ["tswj", false],
+            ["ceev", false],
+            ["ntau", false],
+            ["raug", false],
+            ["tubnkeeg", true],
+            ["ntshaw", true],
+            ["npaum", true],
+            ["licas", true],
+            ["nquag", true],
+            ["txhua", true],
+            ["neeg", true],
+          ],
+        ],
+        [
+          "13:4",
+          "Tus neeg tubnkeeg ntshaw npaum licas los nws yeej tsis tau qhov ntawd ib zaug li, tiamsis tus uas nquag yuav tau txhua yam uas nws ntshaw.",
+          [
+            ["tubnkeeg", false],
+            ["tiamsis", false],
+            ["ntshaw", false],
+            ["npaum", false],
+            ["licas", false],
+            ["nquag", false],
+            ["txhua", false],
+            ["neeg", false],
+            ["yeej", false],
+            ["qhov", false],
+            ["zaug", false],
+            ["puastsuaj", true],
+            ["txojsia", true],
+            ["ncauj", true],
+            ["tswj", true],
+          ],
+        ],
+        [
+          "13:12",
+          "Thaum txoj kev ciasiab raug muab ncua, mas mob lub siab kawg, tiamsis thaum tau kiag lawm, mas ua rau koj zoosiab heev.",
+          [
+            ["lub siab", false],
+            ["ciasiab", false],
+            ["tiamsis", false],
+            ["zoosiab", false],
+            ["Thaum", false],
+            ["raug", false],
+            ["muab", false],
+            ["ncua", false],
+            ["kawg", false],
+            ["kiag", false],
+            ["lawm", false],
+            ["heev", false],
+            ["mob", false],
+            ["tubnkeeg", true],
+            ["ntshaw", true],
+          ],
+        ],
+        [
+          "13:20",
+          "Nrog cov neeg txawjntse, koj thiaj yuav txawjntse. Yog koj ua phoojywg nrog cov neeg ruam, koj yuav raug kev puastsuaj.",
+          [
+            ["txawjntse", false],
+            ["puastsuaj", false],
+            ["phoojywg", false],
+            ["thiaj", false],
+            ["Nrog", false],
+            ["neeg", false],
+            ["ruam", false],
+            ["raug", false],
+            ["lub siab", true],
+            ["ciasiab", true],
+            ["tiamsis", true],
+            ["zoosiab", true],
+            ["Thaum", true],
+            ["muab", true],
+            ["ncua", true],
+          ],
+        ],
+        [
+          "13:22",
+          "Tus neeg zoo, yuav muaj nyiajtxiag tseg rau nws tej xeebntxwv, tiamsis cov neeg txhaum tej nyiajtxiag, yuav muab tseg cia rau cov tibneeg ncajncees.",
+          [
+            ["nyiajtxiag", false],
+            ["xeebntxwv", false],
+            ["ncajncees", false],
+            ["tiamsis", false],
+            ["tibneeg", false],
+            ["txhaum", false],
+            ["tseg", false],
+            ["muab", false],
+            ["zoo", false],
+            ["cia", false],
+            ["txawjntse", true],
+            ["puastsuaj", true],
+            ["phoojywg", true],
+            ["thiaj", true],
+            ["Nrog", true],
+          ],
+        ],
+        [
+          "13:22",
+          "Tus neeg zoo, yuav muaj nyiajtxiag tseg rau nws tej xeebntxwv, tiamsis cov neeg txhaum tej nyiajtxiag, yuav muab tseg cia rau cov tibneeg ncajncees.",
+          [
+            ["nyiajtxiag", false],
+            ["xeebntxwv", false],
+            ["ncajncees", false],
+            ["tiamsis", false],
+            ["tibneeg", false],
+            ["txhaum", false],
+            ["tseg", false],
+            ["muab", false],
+            ["zoo", false],
+            ["cia", false],
+            ["txawjntse", true],
+            ["puastsuaj", true],
+            ["phoojywg", true],
+            ["thiaj", true],
+            ["Nrog", true],
+          ],
+        ],
+        [
+          "14:12",
+          "Muaj ib txojkev uas tibneeg xav tias yog txoj yog lawm, tiamsis thaum kawg txoj ntawd yog coj mus raug kev ploj kev tuag.",
+          [
+            ["txojkev", false],
+            ["tibneeg", false],
+            ["tiamsis", false],
+            ["thaum", false],
+            ["tias", false],
+            ["lawm", false],
+            ["kawg", false],
+            ["raug", false],
+            ["ploj", false],
+            ["tuag", false],
+            ["xav", false],
+            ["coj", false],
+            ["txomnyem", true],
+            ["Rausiab", true],
+            ["haujlwm", true],
+          ],
+        ],
+        [
+          "14:23",
+          "Rausiab ua haujlwm koj thiaj muaj noj muaj haus, yog koj nyob tham ntau, koj yuav txomnyem.",
+          [
+            ["txomnyem", false],
+            ["Rausiab", false],
+            ["haujlwm", false],
+            ["thiaj", false],
+            ["haus", false],
+            ["nyob", false],
+            ["tham", false],
+            ["ntau", false],
+            ["noj", false],
+            ["txojkev", true],
+            ["tibneeg", true],
+            ["tiamsis", true],
+            ["thaum", true],
+            ["tias", true],
+            ["lawm", true],
+          ],
+        ],
+        [
+          "14:29",
+          "Tus uas tswj tau nws txoj kev npautaws, tus ntawd yog neeg ntse; tiamsis tus uas npautaws ceev, yog nws nthuav nws txoj kev ruam.",
+          [
+            ["npautaws", false],
+            ["tiamsis", false],
+            ["nthuav", false],
+            ["tswj", false],
+            ["neeg", false],
+            ["ntse", false],
+            ["ceev", false],
+            ["ruam", false],
+            ["txomnyem", true],
+            ["Rausiab", true],
+            ["haujlwm", true],
+            ["thiaj", true],
+            ["haus", true],
+            ["nyob", true],
+            ["tham", true],
+          ],
+        ],
+        [
+          "14:30",
+          "Lub siab uas nyabxeeb ua rau lub cev khovkho, tiamsis txoj kev khib zoo li tus mob uas ua rau tej txha lwj.",
+          [
+            ["lub siab", false],
+            ["nyabxeeb", false],
+            ["khovkho", false],
+            ["tiamsis", false],
+            ["khib", false],
+            ["txha", false],
+            ["cev", false],
+            ["zoo", false],
+            ["mob", false],
+            ["lwj", false],
+            ["npautaws", true],
+            ["nthuav", true],
+            ["tswj", true],
+            ["neeg", true],
+            ["ntse", true],
+          ],
+        ],
+        [
+          "15:1",
+          "Lolus teb uas mosmuag ua rau txoj kev npautaws ploj mus, tiamsis lolus nrujtsiv do kom txoj kev npautaws tawm tuaj.",
+          [
+            ["npautaws", false],
+            ["nrujtsiv", false],
+            ["mosmuag", false],
+            ["tiamsis", false],
+            ["Lolus", false],
+            ["ploj", false],
+            ["tawm", false],
+            ["tuaj", false],
+            ["teb", false],
+            ["tus TSWV", true],
+            ["ua phem", true],
+            ["ntsiantsoov", true],
+            ["xwmtxheej", true],
+            ["lossis", true],
+            ["txhua", true],
+          ],
+        ],
+        [
+          "15:3",
+          "Tus TSWV pom txhua yam xwmtxheej uas muaj nyob txhua qhov, Nws ntsiantsoov peb, thaum peb ua zoo lossis ua phem.",
+          [
+            ["tus TSWV", false],
+            ["ua phem", false],
+            ["ntsiantsoov", false],
+            ["xwmtxheej", false],
+            ["lossis", false],
+            ["txhua", false],
+            ["thaum", false],
+            ["nyob", false],
+            ["qhov", false],
+            ["pom", false],
+            ["peb", false],
+            ["zoo", false],
+            ["npautaws", true],
+            ["nrujtsiv", true],
+            ["mosmuag", true],
+          ],
+        ],
+        [
+          "15:13",
+          "Thaum tibneeg zoosiab, lawv lub ntsejmuag luagntxhi, tiamsis thaum lawv ntxhovsiab, lawv ntsejmuag mluasmlob.",
+          [
+            ["ntxhovsiab", false],
+            ["ntsejmuag", false],
+            ["luagntxhi", false],
+            ["mluasmlob", false],
+            ["tibneeg", false],
+            ["zoosiab", false],
+            ["tiamsis", false],
+            ["Thaum", false],
+            ["tus TSWV", true],
+            ["ua phem", true],
+            ["ntsiantsoov", true],
+            ["xwmtxheej", true],
+            ["lossis", true],
+            ["txhua", true],
+            ["nyob", true],
+          ],
+        ],
+        [
+          "15:16",
+          "Ua neeg txomnyem es paub ntshai tus TSWV zoo dua li ua neeg npluanuj es muaj teebmeem.",
+          [
+            ["tus TSWV", false],
+            ["paub ntshai", false],
+            ["txomnyem", false],
+            ["npluanuj", false],
+            ["teebmeem", false],
+            ["neeg", false],
+            ["zoo", false],
+            ["dua", false],
+            ["ntxhovsiab", true],
+            ["ntsejmuag", true],
+            ["luagntxhi", true],
+            ["mluasmlob", true],
+            ["tiamsis", true],
+            ["Thaum", true],
+            ["kev hwm", true],
+          ],
+        ],
+        [
+          "15:33",
+          "Kev hwm tus TSWV yog kev kawm txawj kawm ntse ntag. Koj yuavtsum xub txo hwjchim uantej, koj thiaj tau txais koobmeej.",
+          [
+            ["tus TSWV", false],
+            ["kev hwm", false],
+            ["kev kawm", false],
+            ["yuavtsum", false],
+            ["koobmeej", false],
+            ["hwjchim", false],
+            ["uantej", false],
+            ["txawj", false],
+            ["thiaj", false],
+            ["txais", false],
+            ["ntse", false],
+            ["ntag", false],
+            ["xub", false],
+            ["txo", false],
+            ["paub ntshai", true],
+          ],
+        ],
+        [
+          "16:1",
+          "Peb yog cov uas npaj, tiamsis thaum kawg Vajtswv yog tus muab lolus teb.",
+          [
+            ["tiamsis", false],
+            ["Vajtswv", false],
+            ["thaum", false],
+            ["lolus", false],
+            ["npaj", false],
+            ["kawg", false],
+            ["muab", false],
+            ["Peb", false],
+            ["teb", false],
+            ["tus TSWV", true],
+            ["haujlwm", true],
+            ["thiaj", true],
+            ["tiav", true],
+            ["Tso", true],
+            ["tes", true],
+          ],
+        ],
+        [
+          "16:3",
+          "Tso koj tes haujlwm rau tus TSWV ua tus coj, koj tes haujlwm ntawd thiaj yuav tiav mus zoo.",
+          [
+            ["tus TSWV", false],
+            ["haujlwm", false],
+            ["thiaj", false],
+            ["tiav", false],
+            ["Tso", false],
+            ["tes", false],
+            ["coj", false],
+            ["zoo", false],
+            ["tiamsis", true],
+            ["Vajtswv", true],
+            ["thaum", true],
+            ["lolus", true],
+            ["npaj", true],
+            ["kawg", true],
+            ["muab", true],
+          ],
+        ],
+        [
+          "16:9",
+          "Koj muaj cuabkav npaj kev rau koj taug, tiamsis tus TSWV yog tus qhia koj rhais ruam.",
+          [
+            ["tus TSWV", false],
+            ["cuabkav", false],
+            ["tiamsis", false],
+            ["rhais", false],
+            ["npaj", false],
+            ["taug", false],
+            ["qhia", false],
+            ["ruam", false],
+            ["haujlwm", true],
+            ["thiaj", true],
+            ["tiav", true],
+            ["Tso", true],
+            ["tes", true],
+            ["coj", true],
+            ["zoo", true],
+          ],
+        ],
+        [
+          "16:18",
+          "Kev khavtheeb yuav coj mus raug kev puastsuaj, thiab kev muabhlob yuav ua rau poob ntsejmuag.",
+          [
+            ["khavtheeb", false],
+            ["puastsuaj", false],
+            ["ntsejmuag", false],
+            ["muabhlob", false],
+            ["raug", false],
+            ["poob", false],
+            ["coj", false],
+            ["tus TSWV", true],
+            ["cuabkav", true],
+            ["tiamsis", true],
+            ["rhais", true],
+            ["npaj", true],
+            ["taug", true],
+            ["qhia", true],
+            ["ruam", true],
+          ],
+        ],
+        [
+          "16:33",
+          "Tibneeg rho ntawv twv, yog xav paub seb yuav muaj dabtsi tshwmsim, tiamsis tus TSWV yog tus txiavtxim siab.",
+          [
+            ["tus TSWV", false],
+            ["txiavtxim", false],
+            ["tshwmsim", false],
+            ["Tibneeg", false],
+            ["tiamsis", false],
+            ["dabtsi", false],
+            ["ntawv", false],
+            ["paub", false],
+            ["siab", false],
+            ["rho", false],
+            ["twv", false],
+            ["xav", false],
+            ["seb", false],
+            ["khavtheeb", true],
+            ["puastsuaj", true],
+          ],
+        ],
+        [
+          "17:1",
+          "Txawm noj mov qhuav xwb los yog sawvdaws nyob ntsiagto thiab muaj kev kajsiab, ces zoo dua li lub tsev uas muaj noj muaj haus nplua-mias, tiamsis puvnpo kev sibcav sibceg.",
+          [
+            ["nplua-mias", false],
+            ["sawvdaws", false],
+            ["ntsiagto", false],
+            ["kajsiab", false],
+            ["tiamsis", false],
+            ["puvnpo", false],
+            ["sibcav", false],
+            ["sibceg", false],
+            ["Txawm", false],
+            ["qhuav", false],
+            ["nyob", false],
+            ["tsev", false],
+            ["haus", false],
+            ["noj", false],
+            ["mov", false],
+          ],
+        ],
+        [
+          "17:9",
+          "Yog koj xav kom tibneeg nyiam koj, thaum lawv ua txhaum rau koj, koj yuavtsum zamtxim rau lawv. Tus uas pheej cimntsoov luag tej kev txhaum cia nruabsiab yuav tu kev phoojywg.",
+          [
+            ["kev txhaum", false],
+            ["cimntsoov", false],
+            ["nruabsiab", false],
+            ["yuavtsum", false],
+            ["phoojywg", false],
+            ["tibneeg", false],
+            ["zamtxim", false],
+            ["nyiam", false],
+            ["thaum", false],
+            ["pheej", false],
+            ["luag", false],
+            ["xav", false],
+            ["cia", false],
+            ["nplua-mias", true],
+            ["sawvdaws", true],
+          ],
+        ],
+        [
+          "17:17",
+          "Tej phoojywg yeej sibhlub txhua lub sijhawm, thiab tej kwvtij yog yug los sibpab thaum muaj kev txomnyem.",
+          [
+            ["phoojywg", false],
+            ["txomnyem", false],
+            ["sibhlub", false],
+            ["sijhawm", false],
+            ["kwvtij", false],
+            ["sibpab", false],
+            ["txhua", false],
+            ["thaum", false],
+            ["yeej", false],
+            ["yug", false],
+            ["kev txhaum", true],
+            ["cimntsoov", true],
+            ["nruabsiab", true],
+            ["yuavtsum", true],
+            ["tibneeg", true],
+          ],
+        ],
+        [
+          "17:22",
+          "Kev xyivfab ua rau koj lub cev nojqab nyobzoo, tiamsis kev tusiab ua rau koj lub zog ntaug zujzus mus.",
+          [
+            ["xyivfab", false],
+            ["nyobzoo", false],
+            ["tiamsis", false],
+            ["nojqab", false],
+            ["tusiab", false],
+            ["zujzus", false],
+            ["ntaug", false],
+            ["cev", false],
+            ["zog", false],
+            ["phoojywg", true],
+            ["txomnyem", true],
+            ["sibhlub", true],
+            ["sijhawm", true],
+            ["kwvtij", true],
+            ["sibpab", true],
+          ],
+        ],
+        [
+          "17:27",
+          "Tus tibneeg ntse yeej haislus tsawg, thiab tus neeg thoobtsib yeej tswj tau nws tuskheej.",
+          [
+            ["thoobtsib", false],
+            ["tuskheej", false],
+            ["tibneeg", false],
+            ["haislus", false],
+            ["tsawg", false],
+            ["ntse", false],
+            ["yeej", false],
+            ["tswj", false],
+            ["xyivfab", true],
+            ["nyobzoo", true],
+            ["tiamsis", true],
+            ["nojqab", true],
+            ["tusiab", true],
+            ["zujzus", true],
+            ["ntaug", true],
+          ],
+        ],
+        [
+          "17:28",
+          "Txawm yog tus tibneeg ruam los yog nws nyob twjywm thiab kaw nws lub qhovncauj, ces luag yuav xav tias nws ntse thiab muaj tswvyim heev.",
+          [
+            ["qhovncauj", false],
+            ["tibneeg", false],
+            ["tswvyim", false],
+            ["twjywm", false],
+            ["Txawm", false],
+            ["ruam", false],
+            ["nyob", false],
+            ["luag", false],
+            ["tias", false],
+            ["ntse", false],
+            ["heev", false],
+            ["kaw", false],
+            ["xav", false],
+            ["thoobtsib", true],
+            ["tuskheej", true],
+          ],
+        ],
+        [
+          "18:10",
+          "Tus TSWV lub npe zoo li lub chaw tsomfaj uas ruaj-khov, yog qhov chaw cawmsiav uas cov neeg ncajncees mus vamkhom.",
+          [
+            ["tus TSWV", false],
+            ["ruaj-khov", false],
+            ["ncajncees", false],
+            ["cawmsiav", false],
+            ["tsomfaj", false],
+            ["vamkhom", false],
+            ["chaw", false],
+            ["qhov", false],
+            ["neeg", false],
+            ["npe", false],
+            ["zoo", false],
+            ["khavtheeb", true],
+            ["puamtsuaj", true],
+            ["tiamsis", true],
+            ["hwjchim", true],
+          ],
+        ],
+        [
+          "18:12",
+          "Tus uas khavtheeb, tus ntawd yuav puamtsuaj; tiamsis tus uas txo hwjchim, tus ntawd yuav muaj tibneeg hwm.",
+          [
+            ["khavtheeb", false],
+            ["puamtsuaj", false],
+            ["tiamsis", false],
+            ["hwjchim", false],
+            ["tibneeg", false],
+            ["txo", false],
+            ["hwm", false],
+            ["tus TSWV", true],
+            ["ruaj-khov", true],
+            ["ncajncees", true],
+            ["cawmsiav", true],
+            ["tsomfaj", true],
+            ["vamkhom", true],
+            ["chaw", true],
+            ["qhov", true],
+          ],
+        ],
+        [
+          "18:13",
+          "Tus uas luag twb tsis tau hais tas los nws twb teb lawm, ntawd yog nws txoj kev ruam thiab kev txajmuag.",
+          [
+            ["txajmuag", false],
+            ["luag", false],
+            ["hais", false],
+            ["lawm", false],
+            ["ruam", false],
+            ["twb", false],
+            ["tas", false],
+            ["teb", false],
+            ["khavtheeb", true],
+            ["puamtsuaj", true],
+            ["tiamsis", true],
+            ["hwjchim", true],
+            ["tibneeg", true],
+            ["txo", true],
+            ["hwm", true],
+          ],
+        ],
+        [
+          "18:21",
+          "Tej uas koj hais yuav cawm txojsia lossis yuav txov txojsia; yogli ntawd, koj yuavtsum lees yuav tej uas koj tau sau los ntawm tej lus uas koj hais.",
+          [
+            ["tej lus", false],
+            ["yuavtsum", false],
+            ["txojsia", false],
+            ["lossis", false],
+            ["yogli", false],
+            ["ntawm", false],
+            ["hais", false],
+            ["cawm", false],
+            ["txov", false],
+            ["lees", false],
+            ["sau", false],
+            ["txajmuag", true],
+            ["luag", true],
+            ["lawm", true],
+            ["ruam", true],
+          ],
+        ],
+        [
+          "18:24",
+          "Muaj ibtxhia, kev ua phoojywg yeej kav tsis ntev, tiamsis qeeleej phoojywg tseem nyob sibze dua li kwvtij.",
+          [
+            ["phoojywg", false],
+            ["ibtxhia", false],
+            ["tiamsis", false],
+            ["qeeleej", false],
+            ["kwvtij", false],
+            ["tseem", false],
+            ["sibze", false],
+            ["yeej", false],
+            ["ntev", false],
+            ["nyob", false],
+            ["kav", false],
+            ["dua", false],
+            ["tej lus", true],
+            ["yuavtsum", true],
+            ["txojsia", true],
+          ],
+        ],
+        [
+          "19:2",
+          "Lub siab ntshaw tiamsis tsis muaj kev txawjntse, kuj tsis zoo dabtsi; txoj kev tsis ua lub siabntev, yuav ua rau yuamkev.",
+          [
+            ["lub siab", false],
+            ["txawjntse", false],
+            ["siabntev", false],
+            ["tiamsis", false],
+            ["yuamkev", false],
+            ["ntshaw", false],
+            ["dabtsi", false],
+            ["kuj", false],
+            ["zoo", false],
+            ["thiaj", true],
+            ["yeej", true],
+            ["tswj", true],
+            ["chim", true],
+            ["Saib", true],
+            ["dhau", true],
+          ],
+        ],
+        [
+          "19:11",
+          "Yog koj ntse, koj yeej tswj tau koj txoj kev chim. Saib hla kom dhau tej uas luag ua tsis yog rau koj, luag thiaj hwm koj.",
+          [
+            ["thiaj", false],
+            ["ntse", false],
+            ["yeej", false],
+            ["tswj", false],
+            ["chim", false],
+            ["Saib", false],
+            ["dhau", false],
+            ["luag", false],
+            ["hla", false],
+            ["hwm", false],
+            ["lub siab", true],
+            ["siabntev", true],
+            ["tiamsis", true],
+            ["yuamkev", true],
+            ["ntshaw", true],
+          ],
+        ],
+        [
+          "19:14",
+          "Vajtse thiab nyiajtxiag yog qubtxeeg qubteg los ntawm niam thiab txiv, tiamsis tus pojniam uas paubtab yog los ntawm tus TSWV los.",
+          [
+            ["tus TSWV", false],
+            ["nyiajtxiag", false],
+            ["qubtxeeg", false],
+            ["tiamsis", false],
+            ["pojniam", false],
+            ["paubtab", false],
+            ["Vajtse", false],
+            ["qubteg", false],
+            ["ntawm", false],
+            ["txiv", false],
+            ["thiaj", true],
+            ["ntse", true],
+            ["yeej", true],
+            ["tswj", true],
+            ["chim", true],
+          ],
+        ],
+        [
+          "19:14",
+          "Vajtse thiab nyiajtxiag yog qubtxeeg qubteg los ntawm niam thiab txiv, tiamsis tus pojniam uas paubtab yog los ntawm tus TSWV los.",
+          [
+            ["tus TSWV", false],
+            ["nyiajtxiag", false],
+            ["qubtxeeg", false],
+            ["tiamsis", false],
+            ["pojniam", false],
+            ["paubtab", false],
+            ["Vajtse", false],
+            ["qubteg", false],
+            ["ntawm", false],
+            ["txiv", false],
+            ["Tibneeg", true],
+            ["tsuas", true],
+            ["thiaj", true],
+            ["npaj", true],
+            ["ntau", true],
+          ],
+        ],
+        [
+          "19:21",
+          "Tibneeg npaj ntau yam ntau tsav yuav ua, tiamsis tsuas yog yam uas haum tus TSWV siab xwb thiaj yuav tiav.",
+          [
+            ["tus TSWV", false],
+            ["Tibneeg", false],
+            ["tiamsis", false],
+            ["tsuas", false],
+            ["thiaj", false],
+            ["npaj", false],
+            ["ntau", false],
+            ["tsav", false],
+            ["haum", false],
+            ["siab", false],
+            ["tiav", false],
+            ["xwb", false],
+            ["nyiajtxiag", true],
+            ["qubtxeeg", true],
+            ["pojniam", true],
+          ],
+        ],
+        [
+          "20:1",
+          "Haus cawv ntau los yog haus cawv ntsim yuav ua rau koj qw lom vab-vab thiab sibcav sibceg. Tus uas raug cawv ntxias tau, tsis yog neeg ntse.",
+          [
+            ["vab-vab", false],
+            ["sibcav", false],
+            ["sibceg", false],
+            ["ntxias", false],
+            ["ntsim", false],
+            ["Haus", false],
+            ["cawv", false],
+            ["ntau", false],
+            ["raug", false],
+            ["neeg", false],
+            ["ntse", false],
+            ["lom", false],
+            ["koobhmoov", true],
+            ["leejtxiv", true],
+            ["menyuam", true],
+          ],
+        ],
+        [
+          "20:7",
+          "Cov menyuam uas tau koobhmoov yog cov uas leejtxiv coj ncaj thiab ua zoo.",
+          [
+            ["koobhmoov", false],
+            ["leejtxiv", false],
+            ["menyuam", false],
+            ["ncaj", false],
+            ["coj", false],
+            ["zoo", false],
+            ["vab-vab", true],
+            ["sibcav", true],
+            ["sibceg", true],
+            ["ntxias", true],
+            ["ntsim", true],
+            ["Haus", true],
+            ["cawv", true],
+            ["ntau", true],
+            ["raug", true],
+          ],
+        ],
+        [
+          "20:18",
+          "Khaws luag tej lus qhia tibzoo cia, koj thiajli yuav vammeej. Yog tsis tau tuav tswvyim uantej, txhob rawm maj mus ntaus rog.",
+          [
+            ["tej lus", false],
+            ["lus qhia", false],
+            ["thiajli", false],
+            ["vammeej", false],
+            ["tswvyim", false],
+            ["tibzoo", false],
+            ["uantej", false],
+            ["Khaws", false],
+            ["txhob", false],
+            ["ntaus", false],
+            ["luag", false],
+            ["tuav", false],
+            ["rawm", false],
+            ["cia", false],
+            ["maj", false],
+          ],
+        ],
+        [
+          "20:22",
+          "Tsis txhob ua pauj tej uas luag ua txhaum rau koj. Tsosiab rau tus TSWV, Nws yog tus yuav cawm koj.",
+          [
+            ["tus TSWV", false],
+            ["Tsosiab", false],
+            ["txhaum", false],
+            ["txhob", false],
+            ["pauj", false],
+            ["luag", false],
+            ["cawm", false],
+            ["tej lus", true],
+            ["lus qhia", true],
+            ["thiajli", true],
+            ["vammeej", true],
+            ["tswvyim", true],
+            ["tibzoo", true],
+            ["uantej", true],
+            ["Khaws", true],
+          ],
+        ],
+        [
+          "20:24",
+          "Tus TSWV yog tus uas coj peb txoj haukev; leejtwg thiaj yuav totaub txog nws lub neej yav tomntej?",
+          [
+            ["tus TSWV", false],
+            ["leejtwg", false],
+            ["tomntej", false],
+            ["haukev", false],
+            ["totaub", false],
+            ["thiaj", false],
+            ["neej", false],
+            ["coj", false],
+            ["peb", false],
+            ["yav", false],
+            ["Tsosiab", true],
+            ["txhaum", true],
+            ["txhob", true],
+            ["pauj", true],
+            ["luag", true],
+          ],
+        ],
+        [
+          "21:1",
+          "Tus TSWV tswj vajntxwv lub siab yoojyim yam li Nws tswj tus dej ntws.",
+          [
+            ["tus TSWV", false],
+            ["lub siab", false],
+            ["vajntxwv", false],
+            ["yoojyim", false],
+            ["tswj", false],
+            ["ntws", false],
+            ["dej", false],
+            ["ncontsoov", true],
+            ["puavleej", true],
+            ["npajsiab", true],
+            ["tiamsis", true],
+            ["tshawb", true],
+            ["txhua", true],
+            ["tias", true],
+            ["xav", true],
+          ],
+        ],
+        [
+          "21:2",
+          "Koj yuav xav tias txhua yam uas koj ua puavleej yog, tiamsis ncontsoov tias tus TSWV yuav tshawb txog tej uas koj npajsiab ua ntawd.",
+          [
+            ["tus TSWV", false],
+            ["ncontsoov", false],
+            ["puavleej", false],
+            ["npajsiab", false],
+            ["tiamsis", false],
+            ["tshawb", false],
+            ["txhua", false],
+            ["tias", false],
+            ["xav", false],
+            ["lub siab", true],
+            ["vajntxwv", true],
+            ["yoojyim", true],
+            ["tswj", true],
+            ["ntws", true],
+            ["dej", true],
+          ],
+        ],
+        [
+          "21:3",
+          "Ua ncaj ua ncees thiab ua zoo tseem txaus tus TSWV siab tshaj li coj tej khoom tuaj fij rau Nws.",
+          [
+            ["tus TSWV", false],
+            ["ncees", false],
+            ["tseem", false],
+            ["txaus", false],
+            ["tshaj", false],
+            ["khoom", false],
+            ["ncaj", false],
+            ["siab", false],
+            ["tuaj", false],
+            ["zoo", false],
+            ["coj", false],
+            ["fij", false],
+            ["ncontsoov", true],
+            ["puavleej", true],
+            ["tiamsis", true],
+          ],
+        ],
+        [
+          "21:21",
+          "Tus uas caum txoj kev dawbhuv thiab txoj kev hlub, tus ntawd yuav ntsib txojsia ntev, kev vammeej, thiab lub koobmeej zoo.",
+          [
+            ["kev hlub", false],
+            ["koobmeej", false],
+            ["dawbhuv", false],
+            ["txojsia", false],
+            ["vammeej", false],
+            ["ntsib", false],
+            ["caum", false],
+            ["ntev", false],
+            ["zoo", false],
+            ["tus TSWV", true],
+            ["ncees", true],
+            ["tseem", true],
+            ["txaus", true],
+            ["tshaj", true],
+            ["khoom", true],
+          ],
+        ],
+        [
+          "21:31",
+          "Koj yog tus npaj tej nees kom txhij mus ntaus rog, tiamsis txoj kev muajyeej yog nyob ntawm tus TSWV.",
+          [
+            ["tus TSWV", false],
+            ["muajyeej", false],
+            ["tiamsis", false],
+            ["txhij", false],
+            ["ntaus", false],
+            ["ntawm", false],
+            ["npaj", false],
+            ["nees", false],
+            ["nyob", false],
+            ["rog", false],
+            ["kev hlub", true],
+            ["koobmeej", true],
+            ["dawbhuv", true],
+            ["txojsia", true],
+            ["vammeej", true],
+          ],
+        ],
+        [
+          "22:1",
+          "Xaiv yuav lub koobmeej zoo, zoo dua li xaiv yuav kev npluanuj, xaiv qhov luag saib taus zoo dua li xaiv yuav nyiaj thiab kub.",
+          [
+            ["koobmeej", false],
+            ["npluanuj", false],
+            ["nyiaj", false],
+            ["Xaiv", false],
+            ["qhov", false],
+            ["luag", false],
+            ["saib", false],
+            ["taus", false],
+            ["zoo", false],
+            ["dua", false],
+            ["kub", false],
+            ["tus TSWV", true],
+            ["muajtxiag", true],
+            ["hwjchim", true],
+            ["Mloog", true],
+          ],
+        ],
+        [
+          "22:4",
+          "Mloog tus TSWV lus thiab txo hwjchim koj thiaj yuav muajtxiag npluanuj, muaj koobmeej, thiab muaj sia nyob ntev.",
+          [
+            ["tus TSWV", false],
+            ["muajtxiag", false],
+            ["npluanuj", false],
+            ["koobmeej", false],
+            ["hwjchim", false],
+            ["Mloog", false],
+            ["thiaj", false],
+            ["nyob", false],
+            ["ntev", false],
+            ["lus", false],
+            ["txo", false],
+            ["sia", false],
+            ["nyiaj", true],
+            ["Xaiv", true],
+            ["qhov", true],
+          ],
+        ],
+        [
+          "22:6",
+          "Qhia tej menyuam taug txojkev uas tsimnyog lawv taug, kom thaum lawv loj lawm, lawv thiaj yuav tsis tso txojkev ntawd tseg.",
+          [
+            ["tsimnyog", false],
+            ["menyuam", false],
+            ["txojkev", false],
+            ["thaum", false],
+            ["thiaj", false],
+            ["Qhia", false],
+            ["taug", false],
+            ["lawm", false],
+            ["tseg", false],
+            ["loj", false],
+            ["tso", false],
+            ["tus TSWV", true],
+            ["muajtxiag", true],
+            ["npluanuj", true],
+            ["koobmeej", true],
+          ],
+        ],
+        [
+          "22:7",
+          "Cov npluanuj tswj cov pluag, ces tus uas mus qiv luag li, kawg ua luag qhev.",
+          [
+            ["npluanuj", false],
+            ["pluag", false],
+            ["tswj", false],
+            ["kawg", false],
+            ["qhev", false],
+            ["qiv", false],
+            ["tsimnyog", true],
+            ["menyuam", true],
+            ["txojkev", true],
+            ["thaum", true],
+            ["thiaj", true],
+            ["Qhia", true],
+            ["taug", true],
+            ["lawm", true],
+            ["tseg", true],
+          ],
+        ],
+        [
+          "22:29",
+          "Koj puas pom cov neeg uas muaj txujtes zoo txog lawv tes haujlwm? Lawv yuav tau ua haujlwm rau vajntxwv, tsis yog ua rau tej pejxeem.",
+          [
+            ["vajntxwv", false],
+            ["txujtes", false],
+            ["haujlwm", false],
+            ["pejxeem", false],
+            ["puas", false],
+            ["neeg", false],
+            ["pom", false],
+            ["zoo", false],
+            ["npluanuj", true],
+            ["pluag", true],
+            ["tswj", true],
+            ["kawg", true],
+            ["qhev", true],
+            ["qiv", true],
+            ["tsimnyog", true],
+          ],
+        ],
+        [
+          "23:7",
+          "Nws yuav hais tias, “noj tiag, haus tiag,” tiamsis nws lub ncauj lam hais xwb, lub siab tsis hais li ntawd.",
+          [
+            ["lub siab", false],
+            ["tiamsis", false],
+            ["ncauj", false],
+            ["hais", false],
+            ["tias", false],
+            ["tiag", false],
+            ["haus", false],
+            ["noj", false],
+            ["lam", false],
+            ["xwb", false],
+            ["tej lus", true],
+            ["lus qhia", true],
+            ["txawjntse", true],
+            ["pobntseg", true],
+            ["npuab", true],
+          ],
+        ],
+        [
+          "23:12",
+          "Muab siab npuab tej lus qhia thiab tig pobntseg mloog tej lus txawjntse.",
+          [
+            ["tej lus", false],
+            ["lus qhia", false],
+            ["txawjntse", false],
+            ["pobntseg", false],
+            ["npuab", false],
+            ["mloog", false],
+            ["Muab", false],
+            ["siab", false],
+            ["tig", false],
+            ["tiamsis", true],
+            ["ncauj", true],
+            ["hais", true],
+            ["tias", true],
+            ["tiag", true],
+            ["haus", true],
+          ],
+        ],
+        [
+          "23:17",
+          "Tsis txhob khib tej neeg txhaum, tiamsis ciali hwm tus TSWV xwb.",
+          [
+            ["tus TSWV", false],
+            ["tiamsis", false],
+            ["txhaum", false],
+            ["txhob", false],
+            ["ciali", false],
+            ["khib", false],
+            ["neeg", false],
+            ["hwm", false],
+            ["xwb", false],
+            ["tej lus", true],
+            ["lus qhia", true],
+            ["txawjntse", true],
+            ["pobntseg", true],
+            ["npuab", true],
+            ["mloog", true],
+          ],
+        ],
+        [
+          "23:19",
+          "Kuv tub 'e, ua tibzoo mloog, yuavtsum ua neeg ntse; yuavtsum ua tibzoo xav txog koj txoj kev ua neej.",
+          [
+            ["ua neej", false],
+            ["yuavtsum", false],
+            ["tibzoo", false],
+            ["mloog", false],
+            ["neeg", false],
+            ["ntse", false],
+            ["tub", false],
+            ["xav", false],
+            ["tus TSWV", true],
+            ["tiamsis", true],
+            ["txhaum", true],
+            ["txhob", true],
+            ["ciali", true],
+            ["khib", true],
+            ["hwm", true],
+          ],
+        ],
+        [
+          "23:23",
+          "Qhov tseeb, tswvyim, kawm txawj kawm ntse, thiab lub siab thoobtsib tonrog—tej no yog tej uas tsimnyog rho nyiaj mus yuav los, tsis tsimnyog yuav muab tej no muag tawm.",
+          [
+            ["lub siab", false],
+            ["thoobtsib", false],
+            ["tsimnyog", false],
+            ["tswvyim", false],
+            ["tonrog", false],
+            ["tseeb", false],
+            ["txawj", false],
+            ["nyiaj", false],
+            ["Qhov", false],
+            ["kawm", false],
+            ["ntse", false],
+            ["muab", false],
+            ["muag", false],
+            ["tawm", false],
+            ["rho", false],
+          ],
+        ],
+        [
+          "24:3",
+          "Siv tswvyim thiaj ua tau lub tsev, siv kev totaub lub tsev thiaj ruaj-khov.",
+          [
+            ["kev totaub", false],
+            ["ruaj-khov", false],
+            ["tswvyim", false],
+            ["thiaj", false],
+            ["tsev", false],
+            ["Siv", false],
+            ["txawjntse", true],
+            ["tseemceeb", true],
+            ["muajzog", true],
+            ["muajdag", true],
+            ["zoo", true],
+            ["dua", true],
+            ["ntxhovsiab", true],
+            ["qaugzog", true],
+            ["thaum", true],
+          ],
+        ],
+        [
+          "24:5",
+          "Muaj tswvyim zoo dua muajzog, muaj kev txawjntse tseemceeb dua muajdag muajzog.",
+          [
+            ["txawjntse", false],
+            ["tseemceeb", false],
+            ["tswvyim", false],
+            ["muajzog", false],
+            ["muajdag", false],
+            ["zoo", false],
+            ["dua", false],
+            ["kev totaub", true],
+            ["ruaj-khov", true],
+            ["thiaj", true],
+            ["tsev", true],
+            ["Siv", true],
+            ["ntxhovsiab", true],
+            ["qaugzog", true],
+            ["thaum", true],
+          ],
+        ],
+        [
+          "24:10",
+          "Yog koj qaugzog thaum raug kev ntxhovsiab, ces yeej yog koj lub zog me heev.",
+          [
+            ["ntxhovsiab", false],
+            ["qaugzog", false],
+            ["thaum", false],
+            ["raug", false],
+            ["yeej", false],
+            ["heev", false],
+            ["txawjntse", true],
+            ["tseemceeb", true],
+            ["tswvyim", true],
+            ["muajzog", true],
+            ["muajdag", true],
+            ["zoo", true],
+            ["dua", true],
+            ["ua phem", true],
+            ["pestsawg", true],
+          ],
+        ],
+        [
+          "24:16",
+          "Tus neeg zoo txawm yuav vau pestsawg zaus los nws yeej sawv tau, tiamsis kev piamsij yuav rhuav tshem cov tibneeg ua phem.",
+          [
+            ["ua phem", false],
+            ["pestsawg", false],
+            ["tiamsis", false],
+            ["piamsij", false],
+            ["tibneeg", false],
+            ["txawm", false],
+            ["rhuav", false],
+            ["tshem", false],
+            ["zaus", false],
+            ["yeej", false],
+            ["sawv", false],
+            ["zoo", false],
+            ["ntxhovsiab", true],
+            ["qaugzog", true],
+            ["thaum", true],
+          ],
+        ],
+        [
+          "24:27",
+          "Tsis txhob maj ua tsev uantej koj npaj tau koj tej liaj-teb thiab txhua yam txhij tso.",
+          [
+            ["liaj-teb", false],
+            ["uantej", false],
+            ["txhob", false],
+            ["txhua", false],
+            ["txhij", false],
+            ["tsev", false],
+            ["npaj", false],
+            ["maj", false],
+            ["tso", false],
+            ["ua phem", true],
+            ["pestsawg", true],
+            ["tiamsis", true],
+            ["piamsij", true],
+            ["tibneeg", true],
+            ["txawm", true],
+          ],
+        ],
+        [
+          "25:2",
+          "Peb hwm Vajtswv vim tej uas Nws muab npog cia, peb hwm tej vajntxwv vim tej uas lawv muab nthuav tawm.",
+          [
+            ["vajntxwv", false],
+            ["Vajtswv", false],
+            ["nthuav", false],
+            ["muab", false],
+            ["npog", false],
+            ["tawm", false],
+            ["Peb", false],
+            ["hwm", false],
+            ["vim", false],
+            ["cia", false],
+            ["tsamthawj", true],
+            ["Lolus", true],
+            ["txaij", true],
+            ["nraug", true],
+            ["nyiaj", true],
+          ],
+        ],
+        [
+          "25:11",
+          "Lolus zoo uas hais phim rau lub tsamthawj, zoo li tej kub uas muab vuam txaij nraug zeeg rau lub tais nyiaj.",
+          [
+            ["tsamthawj", false],
+            ["Lolus", false],
+            ["txaij", false],
+            ["nraug", false],
+            ["nyiaj", false],
+            ["hais", false],
+            ["phim", false],
+            ["muab", false],
+            ["vuam", false],
+            ["zeeg", false],
+            ["tais", false],
+            ["zoo", false],
+            ["kub", false],
+            ["vajntxwv", true],
+            ["Vajtswv", true],
+          ],
+        ],
+        [
+          "25:15",
+          "Ua siabntev muaj peevxwm dag tau nomtswv; lus mos lus muag muaj peevxwm lov tau pobtxha.",
+          [
+            ["siabntev", false],
+            ["peevxwm", false],
+            ["nomtswv", false],
+            ["pobtxha", false],
+            ["muag", false],
+            ["dag", false],
+            ["lus", false],
+            ["mos", false],
+            ["lov", false],
+            ["tsamthawj", true],
+            ["txaij", true],
+            ["nraug", true],
+            ["nyiaj", true],
+            ["hais", true],
+            ["phim", true],
+          ],
+        ],
+        [
+          "25:21",
+          "Yog koj tus yeebncuab tshaib plab, ciali muab mov rau nws noj; yog nws nqhis dej, ciali muab rau nws haus.",
+          [
+            ["yeebncuab", false],
+            ["tshaib", false],
+            ["ciali", false],
+            ["nqhis", false],
+            ["plab", false],
+            ["muab", false],
+            ["haus", false],
+            ["mov", false],
+            ["noj", false],
+            ["dej", false],
+            ["siabntev", true],
+            ["peevxwm", true],
+            ["nomtswv", true],
+            ["pobtxha", true],
+            ["muag", true],
+          ],
+        ],
+        [
+          "25:28",
+          "Yog koj tswj tsis tau koj kev npautaws, ces koj zoo yam li lub nroog uas tej ntsayeej pob puas tag lawm.",
+          [
+            ["npautaws", false],
+            ["ntsayeej", false],
+            ["nroog", false],
+            ["tswj", false],
+            ["puas", false],
+            ["lawm", false],
+            ["zoo", false],
+            ["pob", false],
+            ["tag", false],
+            ["yeebncuab", true],
+            ["tshaib", true],
+            ["ciali", true],
+            ["nqhis", true],
+            ["plab", true],
+            ["muab", true],
+          ],
+        ],
+        [
+          "26:4-5",
+          "Txhob teb tus neeg ruam tej lus nug ruam-ruam, yog koj teb, ces koj kuj ruam ib yam li nws thiab. Teb tus neeg ruam rawsli nws txoj kev ruam, kom nws thiaj paub tias nws tsis ntse li nws xav.",
+          [
+            ["tej lus", false],
+            ["ruam-ruam", false],
+            ["rawsli", false],
+            ["Txhob", false],
+            ["thiaj", false],
+            ["neeg", false],
+            ["paub", false],
+            ["tias", false],
+            ["ntse", false],
+            ["teb", false],
+            ["nug", false],
+            ["kuj", false],
+            ["xav", false],
+            ["pheej", true],
+            ["ntuav", true],
+          ],
+        ],
+        [
+          "26:11",
+          "Tus neeg ruam uas pheej rov mus ua tej yam ruam-ruam uas nws tau ua los, ces zoo li tus dev uas rov mus noj nws cov ntuav.",
+          [
+            ["ruam-ruam", false],
+            ["pheej", false],
+            ["ntuav", false],
+            ["neeg", false],
+            ["rov", false],
+            ["zoo", false],
+            ["dev", false],
+            ["noj", false],
+            ["tej lus", true],
+            ["rawsli", true],
+            ["Txhob", true],
+            ["thiaj", true],
+            ["paub", true],
+            ["tias", true],
+            ["ntse", true],
+          ],
+        ],
+        [
+          "26:12",
+          "Tus tibneeg uas ruam kawg nkaus, tseem zoo dua li cov uas pheej xav tias lawv ntse, tiamsis lawv tsis ntse.",
+          [
+            ["tibneeg", false],
+            ["tiamsis", false],
+            ["nkaus", false],
+            ["tseem", false],
+            ["pheej", false],
+            ["ruam", false],
+            ["kawg", false],
+            ["tias", false],
+            ["ntse", false],
+            ["zoo", false],
+            ["dua", false],
+            ["xav", false],
+            ["ntuav", true],
+            ["rov", true],
+            ["dev", true],
+          ],
+        ],
+        [
+          "26:20",
+          "Yog tsis muaj taws, hluavtaws kuj tuag; yog tsis muaj lus xaiv, yeej tsis muaj kev sibcav sibceg.",
+          [
+            ["hluavtaws", false],
+            ["sibcav", false],
+            ["sibceg", false],
+            ["tuag", false],
+            ["xaiv", false],
+            ["yeej", false],
+            ["kuj", false],
+            ["lus", false],
+            ["tibneeg", true],
+            ["tiamsis", true],
+            ["nkaus", true],
+            ["tseem", true],
+            ["pheej", true],
+            ["ruam", true],
+            ["kawg", true],
+          ],
+        ],
+        [
+          "26:27",
+          "Tus neeg uas khawb qhov cuab luag kev, nws yuav poob rau lub qhov ntawd. Tus uas dov pobzeb rau lwmtus, lub pobzeb ntawd yuav rov los tais nws.",
+          [
+            ["pobzeb", false],
+            ["lwmtus", false],
+            ["khawb", false],
+            ["neeg", false],
+            ["qhov", false],
+            ["cuab", false],
+            ["luag", false],
+            ["poob", false],
+            ["tais", false],
+            ["dov", false],
+            ["rov", false],
+            ["hluavtaws", true],
+            ["sibcav", true],
+            ["sibceg", true],
+            ["tuag", true],
+          ],
+        ],
+        [
+          "27:1",
+          "Tsis txhob khav txog tagkis, rauqhov koj twb tsis paub tias hnubno yuav muaj xwm dabtsi.",
+          [
+            ["rauqhov", false],
+            ["tagkis", false],
+            ["hnubno", false],
+            ["dabtsi", false],
+            ["txhob", false],
+            ["khav", false],
+            ["paub", false],
+            ["tias", false],
+            ["twb", false],
+            ["xwm", false],
+            ["lwmleej", true],
+            ["lwmtus", true],
+            ["qhuas", true],
+            ["Cia", true],
+            ["yus", true],
+          ],
+        ],
+        [
+          "27:2",
+          "Cia lwmleej lwmtus qhuas koj, tsis txhob yog yus rov qhuas yus.",
+          [
+            ["lwmleej", false],
+            ["lwmtus", false],
+            ["qhuas", false],
+            ["txhob", false],
+            ["Cia", false],
+            ["yus", false],
+            ["rov", false],
+            ["rauqhov", true],
+            ["tagkis", true],
+            ["hnubno", true],
+            ["dabtsi", true],
+            ["khav", true],
+            ["paub", true],
+            ["tias", true],
+            ["twb", true],
+          ],
+        ],
+        [
+          "27:6",
+          "Tej qhovtxhab los ntawm ib tug phoojywg zoo, tseem zoo dua li qhov uas ib tug yeebncuab ibsij puag koj xubpwg.",
+          [
+            ["qhovtxhab", false],
+            ["yeebncuab", false],
+            ["phoojywg", false],
+            ["xubpwg", false],
+            ["ntawm", false],
+            ["tseem", false],
+            ["ibsij", false],
+            ["puag", false],
+            ["tug", false],
+            ["zoo", false],
+            ["dua", false],
+            ["lwmleej", true],
+            ["lwmtus", true],
+            ["qhuas", true],
+            ["txhob", true],
+          ],
+        ],
+        [
+          "27:17",
+          "Muab hlau hov hlau kom ntse licas, ces peb tibneeg ib leeg kawm ntawm ib leeg li ntawd ntag.",
+          [
+            ["tibneeg", false],
+            ["licas", false],
+            ["ntawm", false],
+            ["Muab", false],
+            ["hlau", false],
+            ["ntse", false],
+            ["leeg", false],
+            ["kawm", false],
+            ["ntag", false],
+            ["hov", false],
+            ["peb", false],
+            ["yeebncuab", true],
+            ["phoojywg", true],
+            ["xubpwg", true],
+            ["tseem", true],
+          ],
+        ],
+        [
+          "27:19",
+          "Dej ua rau pom koj lub ntsejmuag licas, ces lub siab ua rau paub koj tuskheej li ntawd ntag.",
+          [
+            ["lub siab", false],
+            ["ntsejmuag", false],
+            ["tuskheej", false],
+            ["licas", false],
+            ["paub", false],
+            ["ntag", false],
+            ["Dej", false],
+            ["pom", false],
+            ["tibneeg", true],
+            ["ntawm", true],
+            ["Muab", true],
+            ["hlau", true],
+            ["leeg", true],
+            ["kawm", true],
+            ["hov", true],
+          ],
+        ],
+        [
+          "28:1",
+          "Cov neeg siabphem lam ciali khiav thaum twb tsis muaj leejtwg caum lawv, tiamsis cov neeg ncaj muaj lub siab tawv qhawv yam li tus tsov ntxhuav.",
+          [
+            ["lub siab", false],
+            ["siabphem", false],
+            ["leejtwg", false],
+            ["tiamsis", false],
+            ["ntxhuav", false],
+            ["ciali", false],
+            ["khiav", false],
+            ["thaum", false],
+            ["qhawv", false],
+            ["neeg", false],
+            ["caum", false],
+            ["ncaj", false],
+            ["tawv", false],
+            ["tsov", false],
+            ["lam", false],
+          ],
+        ],
+        [
+          "28:6",
+          "Ua neeg txomnyem tiamsis ncajncees, zoo dua li ua neeg npluanuj es nkhaus cees.",
+          [
+            ["ncajncees", false],
+            ["txomnyem", false],
+            ["npluanuj", false],
+            ["tiamsis", false],
+            ["nkhaus", false],
+            ["neeg", false],
+            ["zoo", false],
+            ["dua", false],
+            ["lub siab", true],
+            ["siabphem", true],
+            ["leejtwg", true],
+            ["ntxhuav", true],
+            ["ciali", true],
+            ["khiav", true],
+            ["thaum", true],
+          ],
+        ],
+        [
+          "28:13",
+          "Yog koj pheej npog koj tej kev txhaum, koj lub neej yuav tsis vammeej. Ciali lees thiab tso tej kev txhaum ntawd tseg, Vajtswv thiaj yuav tabncuab koj.",
+          [
+            ["kev txhaum", false],
+            ["tabncuab", false],
+            ["vammeej", false],
+            ["Vajtswv", false],
+            ["pheej", false],
+            ["Ciali", false],
+            ["thiaj", false],
+            ["npog", false],
+            ["neej", false],
+            ["lees", false],
+            ["tseg", false],
+            ["tso", false],
+            ["ncajncees", true],
+            ["txomnyem", true],
+            ["npluanuj", true],
+          ],
+        ],
+        [
+          "28:20",
+          "Tus neeg uas ncajncees yuav muaj lub neej kajsiab, tiamsis tus uas maj npluanuj, yuav raug txim.",
+          [
+            ["ncajncees", false],
+            ["npluanuj", false],
+            ["kajsiab", false],
+            ["tiamsis", false],
+            ["neeg", false],
+            ["neej", false],
+            ["raug", false],
+            ["txim", false],
+            ["maj", false],
+            ["kev txhaum", true],
+            ["tabncuab", true],
+            ["vammeej", true],
+            ["Vajtswv", true],
+            ["pheej", true],
+            ["Ciali", true],
+          ],
+        ],
+        [
+          "28:26",
+          "Tus uas ua rawsli nws lub siab xav xwb, yog neeg ruam, tiamsis tus uas ua rawsli cov neeg txawjntse tej lus qhia, yuav muaj kev kajsiab.",
+          [
+            ["tej lus", false],
+            ["lus qhia", false],
+            ["lub siab", false],
+            ["txawjntse", false],
+            ["tiamsis", false],
+            ["kajsiab", false],
+            ["rawsli", false],
+            ["neeg", false],
+            ["ruam", false],
+            ["xav", false],
+            ["xwb", false],
+            ["ncajncees", true],
+            ["npluanuj", true],
+            ["neej", true],
+            ["raug", true],
+          ],
+        ],
+        [
+          "29:1",
+          "Txhua zaus uas koj raug qhuabntuas, yog koj yim tawv es tsis kam mloog, tibpliag ntsis xwb koj yuav raug puastsuaj thiab yuav kho tsis tau li lawm.",
+          [
+            ["qhuabntuas", false],
+            ["puastsuaj", false],
+            ["tibpliag", false],
+            ["Txhua", false],
+            ["mloog", false],
+            ["ntsis", false],
+            ["zaus", false],
+            ["raug", false],
+            ["tawv", false],
+            ["lawm", false],
+            ["yim", false],
+            ["kam", false],
+            ["xwb", false],
+            ["kho", false],
+            ["quajntsuag", true],
+          ],
+        ],
+        [
+          "29:2",
+          "Thaum cov neeg ncajncees los ua nomtswv kav, tej pejxeem muaj kev zoosiab, tiamsis thaum cov neeg siabphem ho los ua nomtswv kav, tej pejxeem tau kev quajntsuag.",
+          [
+            ["quajntsuag", false],
+            ["ncajncees", false],
+            ["siabphem", false],
+            ["nomtswv", false],
+            ["pejxeem", false],
+            ["zoosiab", false],
+            ["tiamsis", false],
+            ["Thaum", false],
+            ["neeg", false],
+            ["kav", false],
+            ["qhuabntuas", true],
+            ["puastsuaj", true],
+            ["tibpliag", true],
+            ["Txhua", true],
+            ["mloog", true],
+          ],
+        ],
+        [
+          "29:15",
+          "Kev qhuabqhia thiab qhuabntuas menyuam yuav ua rau nws ntse tuaj, tiamsis qhov uas cia nws ua ywjsiab, yuav ua rau leejniam raug kev txajmuag.",
+          [
+            ["qhuabntuas", false],
+            ["qhuabqhia", false],
+            ["leejniam", false],
+            ["txajmuag", false],
+            ["menyuam", false],
+            ["tiamsis", false],
+            ["ywjsiab", false],
+            ["ntse", false],
+            ["tuaj", false],
+            ["qhov", false],
+            ["raug", false],
+            ["cia", false],
+            ["quajntsuag", true],
+            ["ncajncees", true],
+            ["siabphem", true],
+          ],
+        ],
+        [
+          "29:18",
+          "Lub tebchaws uas tsis cia Vajtswv ua tus coj lub tebchaws ntawd tsis muaj kevcai tswjhwm zoo. Tus uas muaj kev kajsiab yog tus uas coj rawsli Vajtswv txoj kevcai!",
+          [
+            ["tebchaws", false],
+            ["Vajtswv", false],
+            ["tswjhwm", false],
+            ["kajsiab", false],
+            ["kevcai", false],
+            ["rawsli", false],
+            ["cia", false],
+            ["coj", false],
+            ["zoo", false],
+            ["qhuabntuas", true],
+            ["qhuabqhia", true],
+            ["leejniam", true],
+            ["txajmuag", true],
+            ["menyuam", true],
+            ["tiamsis", true],
+          ],
+        ],
+        [
+          "29:22",
+          "Tus neeg uas npautaws yeej tsim muaj kev sibcav sibceg, thiab tus uas siab kub-kub yeej xeeb muaj kev kubntxhov.",
+          [
+            ["kubntxhov", false],
+            ["npautaws", false],
+            ["kub-kub", false],
+            ["sibcav", false],
+            ["sibceg", false],
+            ["neeg", false],
+            ["yeej", false],
+            ["tsim", false],
+            ["siab", false],
+            ["xeeb", false],
+            ["tebchaws", true],
+            ["Vajtswv", true],
+            ["tswjhwm", true],
+            ["kevcai", true],
+            ["rawsli", true],
+          ],
+        ],
+        [
+          "29:23",
+          "Kev khavtheeb yuav ua rau koj poob ntsejmuag, tiamsis kev txo hwjchim yuav ua rau koj tau txais kev qhuas.",
+          [
+            ["khavtheeb", false],
+            ["ntsejmuag", false],
+            ["tiamsis", false],
+            ["hwjchim", false],
+            ["txais", false],
+            ["qhuas", false],
+            ["poob", false],
+            ["txo", false],
+            ["kubntxhov", true],
+            ["npautaws", true],
+            ["kub-kub", true],
+            ["sibcav", true],
+            ["sibceg", true],
+            ["neeg", true],
+            ["yeej", true],
+          ],
+        ],
+        [
+          "29:25",
+          "Kev ntshai tsam luag xav licas rau yus mas ntshai cuag ib rooj ntxiab, tiamsis yog koj tsosiab rau tus TSWV, koj yuav kajsiab lug.",
+          [
+            ["tus TSWV", false],
+            ["tiamsis", false],
+            ["tsosiab", false],
+            ["kajsiab", false],
+            ["ntshai", false],
+            ["ntxiab", false],
+            ["licas", false],
+            ["tsam", false],
+            ["luag", false],
+            ["cuag", false],
+            ["rooj", false],
+            ["xav", false],
+            ["yus", false],
+            ["lug", false],
+            ["khavtheeb", true],
+          ],
+        ],
+      ];
+      const $ = (id) => document.getElementById(id),
+        N = 15;
+      let cur = 0,
+        g,
+        words,
+        found,
+        start = null,
+        drag = false,
+        path = [],
+        t0,
+        done,
+        mute = false,
+        stars = {},
+        ac;
+      const C = [
+        "#ff8a8a",
+        "#ffb36b",
+        "#ffe066",
+        "#c8ef6a",
+        "#86e58f",
+        "#7ce8c9",
+        "#7fe3f5",
+        "#8cc8ff",
+        "#a7b4ff",
+        "#c6a6ff",
+        "#eaa0f5",
+        "#ff9fd0",
+        "#e9c29b",
+        "#c9d3df",
+        "#ffd1c2",
+      ];
+      let pen = -1;
+      const id = (i) => D[i][0] + "|" + i;
+      const open = (i) => i === 0 || !!stars[id(i)] || !!stars[id(i - 1)];
+      const first = () => {
+        const i = D.findIndex((v, i) => !stars[id(i)]);
+        return i < 0 ? 0 : i;
+      };
+      const color = () =>
+        pen >= 0
+          ? C[pen]
+          : C[
+              Math.max(
+                0,
+                [...Array(15).keys()].find((i) => !used.has(C[i])) ?? 0,
+              )
+            ];
+      let used = new Set();
+      function paint() {
+        document.documentElement.style.setProperty("--pen", color());
+      }
+      function palette() {
+        $("pal").replaceChildren(
+          ...["🌈", ...C].map((c, i) => {
+            const b = document.createElement("button");
+            b.setAttribute("aria-pressed", i - 1 === pen);
+            b.setAttribute(
+              "aria-label",
+              i ? "Xim " + i : "Xim hloov nws tus kheej",
+            );
+            if (i) b.style.background = c;
+            else b.textContent = c;
+            b.onclick = () => {
+              pen = i - 1;
+              palette();
+              paint();
+              beep([660 + i * 30], "sine");
+            };
+            return b;
+          }),
+        );
+      }
+      try {
+        stars = JSON.parse(localStorage.getItem("stars")) || {};
+      } catch (e) {}
+      const key = (w) => w.toUpperCase().replace(/[^A-Z]/g, "");
+      const rnd = (n) => (Math.random() * n) | 0;
+      function beep(notes, type = "triangle") {
+        if (mute) return;
+        try {
+          ac = ac || new AudioContext();
+          ac.resume();
+          notes.forEach((f, i) => {
+            const o = ac.createOscillator(),
+              v = ac.createGain(),
+              t = ac.currentTime + i * 0.09;
+            o.type = type;
+            o.frequency.value = f;
+            v.gain.setValueAtTime(0.15, t);
+            v.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+            o.connect(v).connect(ac.destination);
+            o.start(t);
+            o.stop(t + 0.2);
+          });
+        } catch (e) {}
+      }
+      function build(list) {
+        for (;;) {
+          const a = Array(N * N).fill(""),
+            pos = {};
+          const ok = [...list]
+            .sort((x, y) => key(y[0]).length - key(x[0]).length)
+            .every(([w]) => {
+              const k = key(w);
+              for (let t = 0; t < 600; t++) {
+                const [dr, dc] = [
+                    [0, 1],
+                    [1, 0],
+                    [1, 1],
+                    [-1, 1],
+                  ][rnd(4)],
+                  r = rnd(N),
+                  c = rnd(N);
+                const cells = [...k].map((_, i) => [r + dr * i, c + dc * i]);
+                if (
+                  cells.every(
+                    ([y, x], i) =>
+                      y >= 0 &&
+                      y < N &&
+                      x < N &&
+                      (!a[y * N + x] || a[y * N + x] === k[i]),
+                  )
+                ) {
+                  pos[k] = cells.map(([y, x], i) => {
+                    a[y * N + x] = k[i];
+                    return y * N + x;
+                  });
+                  return true;
+                }
+              }
+              return false;
+            });
+          if (ok)
+            return {
+              a: a.map((ch) => ch || "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[rnd(26)]),
+              pos,
+            };
+        }
+      }
+      function options() {
+        $("pick").replaceChildren(
+          ...D.map((v, i) => {
+            const o = new Option(
+              (stars[id(i)] ? "⭐ " : open(i) ? "▶️ " : "🔒 ") +
+                "Pajlug " +
+                v[0],
+              i,
+            );
+            o.disabled = !open(i);
+            return o;
+          }),
+        );
+        $("pick").value = cur;
+        $("sum").textContent =
+          `📋 Ua tiav ${D.filter((v, i) => stars[id(i)]).length}/${D.length}`;
+        $("list").replaceChildren(
+          ...D.map((v, i) => {
+            const b = document.createElement("button"),
+              t = stars[id(i)];
+            b.textContent =
+              (t ? "✅ " : open(i) ? "▶️ " : "🔒 ") +
+              v[0] +
+              (t > 1 ? ` · ${t}s` : "");
+            b.disabled = !open(i);
+            b.onclick = () => {
+              load(i);
+              scrollTo(0, 0);
+            };
+            return b;
+          }),
+        );
+        $("next").disabled = !open((cur + 1) % D.length);
+        $("prev").disabled = !open((cur + D.length - 1) % D.length);
+      }
+      function load(i) {
+        cur = (i + D.length) % D.length;
+        const [ref, text, list] = D[cur];
+        g = build(list);
+        words = list;
+        found = new Set();
+        start = null;
+        path = [];
+        done = false;
+        t0 = Date.now();
+        used = new Set();
+        paint();
+        options();
+        $("win").textContent = "";
+        $("verse").textContent = `${text} (MWW2022)`;
+        $("grid").replaceChildren(
+          ...g.a.map((ch, n) => {
+            const d = document.createElement("div");
+            d.textContent = ch;
+            d.dataset.n = n;
+            return d;
+          }),
+        );
+        $("words").replaceChildren(
+          ...list.map(([w, x]) => {
+            const s = document.createElement("span");
+            s.textContent = w + (x ? " *" : "");
+            s.dataset.k = key(w);
+            return s;
+          }),
+        );
+        stat();
+      }
+      function stat() {
+        $("stat").textContent =
+          `✅ ${found.size}/${words.length}  ⏱️ ${Math.floor((Date.now() - t0) / 1000)}s  ⭐ ${Object.keys(stars).length}`;
+      }
+      setInterval(() => {
+        if (!done) stat();
+      }, 1000);
+      const cells = () => $("grid").children;
+      function line(a, b) {
+        const r = (a / N) | 0,
+          c = a % N,
+          dr = ((b / N) | 0) - r,
+          dc = (b % N) - c,
+          len = Math.max(Math.abs(dr), Math.abs(dc));
+        if (dr && dc && Math.abs(dr) !== Math.abs(dc)) return [a];
+        return Array.from(
+          { length: len + 1 },
+          (_, i) => (r + Math.sign(dr) * i) * N + c + Math.sign(dc) * i,
+        );
+      }
+      function show(p) {
+        path = p;
+        [...cells()].forEach((d, n) =>
+          d.classList.toggle("sel", p.includes(n)),
+        );
+      }
+      function check() {
+        const s = path.map((n) => g.a[n]).join(""),
+          r = [...s].reverse().join("");
+        const k = words
+          .map((w) => key(w[0]))
+          .find((k) => (k === s || k === r) && !found.has(k));
+        if (k) {
+          found.add(k);
+          const c = color();
+          used.add(c);
+          path.forEach((n) => {
+            const d = cells()[n];
+            d.classList.add("found");
+            d.style.background = c;
+          });
+          const chip = document.querySelector(`#words [data-k="${k}"]`);
+          chip.style.background = c;
+          chip.style.color = "#24154a";
+          paint();
+          document.querySelector(`#words [data-k="${k}"]`).classList.add("ok");
+          beep([523, 659, 784]);
+          if (found.size === words.length) win();
+        } else beep([180], "sawtooth");
+        start = null;
+        show([]);
+        stat();
+      }
+      function win() {
+        done = true;
+        stars[id(cur)] = Math.max(1, Math.floor((Date.now() - t0) / 1000));
+        try {
+          localStorage.setItem("stars", JSON.stringify(stars));
+        } catch (e) {}
+        options();
+        $("win").textContent = "🎉 Zoo heev! Koj nrhiav tau tag lawm! 🏆";
+        beep([523, 659, 784, 1047, 784, 1047]);
+        for (let i = 0; i < 30; i++) {
+          const s = document.createElement("span");
+          s.className = "fly";
+          s.textContent = ["⭐", "🌸", "🎈", "🦋", "🍭"][rnd(5)];
+          s.style.left = rnd(100) + "vw";
+          s.style.animationDelay = Math.random() + "s";
+          document.body.append(s);
+          setTimeout(() => s.remove(), 3500);
+        }
+      }
+      const at = (e) => {
+        const d = document.elementFromPoint(e.clientX, e.clientY);
+        return d && d.parentNode === $("grid") ? +d.dataset.n : null;
+      };
+      $("grid").onpointerdown = (e) => {
+        const n = at(e);
+        if (n === null) return;
+        e.preventDefault();
+        if (start !== null && !drag && n !== start) {
+          show(line(start, n));
+          check();
+          return;
+        }
+        start = n;
+        drag = true;
+        show([n]);
+        beep([880], "sine");
+      };
+      addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        const n = at(e);
+        if (n !== null) show(line(start, n));
+      });
+      addEventListener("pointerup", () => {
+        if (!drag) return;
+        drag = false;
+        if (path.length > 1) check();
+      });
+      addEventListener("pointercancel", () => {
+        drag = false;
+        start = null;
+        show([]);
+      });
+      $("hint").onclick = () => {
+        const w = words.find((w) => !found.has(key(w[0])));
+        if (!w) return;
+        const c = cells()[g.pos[key(w[0])][0]];
+        c.classList.add("hint");
+        beep([988, 1319]);
+        setTimeout(() => c.classList.remove("hint"), 2000);
+      };
+      $("mute").onclick = () => {
+        mute = !mute;
+        $("mute").textContent = mute ? "🔇" : "🔊";
+      };
+      $("prev").onclick = () => load(cur - 1);
+      $("next").onclick = () => load(cur + 1);
+      $("again").onclick = () => load(cur);
+      $("go").onclick = () => load(first());
+      $("pick").onchange = (e) => load(+e.target.value);
+      // Public-domain hymn tunes: [midi note, beats]
+      const SONGS = [
+        "64 1,64 1,65 1,67 1,67 1,65 1,64 1,62 1,60 1,60 1,62 1,64 1,64 1.5,62 .5,62 2,64 1,64 1,65 1,67 1,67 1,65 1,64 1,62 1,60 1,60 1,62 1,64 1,62 1.5,60 .5,60 2",
+        "62 1,67 2,71 .5,67 .5,71 2,69 1,67 2,64 1,62 2,62 1,67 2,71 .5,67 .5,71 2,69 1,74 3,74 2,71 1,74 1.5,71 .5,74 .5,71 .5,67 2,62 1,64 1.5,67 .5,67 .5,64 .5,62 2,62 1,67 2,71 .5,67 .5,71 2,69 1,67 3",
+        "67 1,64 1,64 1,62 1,64 1,67 1,67 2,69 1,69 1,72 1,69 1,69 1,67 1,67 2,67 1,64 1,64 1,62 1,64 1,67 1,67 2,69 1,69 1,67 1,60 1,64 1,62 1,60 2",
+      ].map((x) => x.split(",").map((n) => n.split(" ").map(Number)));
+      let playing = false,
+        timer,
+        song = 0,
+        ni = 0,
+        when = 0,
+        beat = 0,
+        bus;
+      function key1(m, t, len, vol) {
+        [
+          [1, 1],
+          [2, 0.3],
+          [3, 0.1],
+        ].forEach(([h, a]) => {
+          const o = ac.createOscillator(),
+            v = ac.createGain();
+          o.frequency.value = 440 * 2 ** ((m - 69) / 12) * h;
+          v.gain.setValueAtTime(0.0001, t);
+          v.gain.exponentialRampToValueAtTime(vol * a, t + 0.01);
+          v.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.5);
+          o.connect(v).connect(bus);
+          o.start(t);
+          o.stop(t + len + 0.6);
+        });
+      }
+      function tick() {
+        while (when < ac.currentTime + 0.5) {
+          const [m, b] = SONGS[song][ni];
+          key1(m, when, b * 0.55, 0.09);
+          key1(m - (beat % 2 ? 17 : 24), when, b * 0.55, 0.035);
+          beat++;
+          when += b * 0.55;
+          if (++ni === SONGS[song].length) {
+            ni = 0;
+            song = (song + 1) % SONGS.length;
+            when += 1.2;
+            beat = 0;
+          }
+        }
+      }
+      function music(on) {
+        playing = on;
+        clearInterval(timer);
+        $("music").textContent = on ? "🎵 🔊" : "🎵 ⏸️";
+        try {
+          ac = ac || new AudioContext();
+          if (bus) {
+            bus.disconnect();
+            bus = null;
+          }
+          if (!on) return;
+          ac.resume();
+          bus = ac.createGain();
+          bus.connect(ac.destination);
+          when = ac.currentTime + 0.1;
+          tick();
+          timer = setInterval(tick, 200);
+        } catch (e) {}
+      }
+      let asked = false;
+      $("music").onclick = () => {
+        asked = true;
+        music(!playing);
+      };
+      $("grid").addEventListener("pointerup", () => {
+        if (!asked) {
+          asked = true;
+          music(true);
+        }
+      });
+      // icon, particle, tint, seconds to fall, sideways drift, spin
+      const S = [
+        ["❄️", "❄", "rgba(150,200,255,.12)", 9, "8vw", "360deg"],
+        ["🌧️", "│", "rgba(60,90,160,.16)", 1.3, "-6vw", "0deg"],
+        ["☀️", "•", "rgba(255,170,40,.14)", 14, "30vw", "0deg"],
+        ["🍂", "🍂", "rgba(210,100,30,.10)", 8, "15vw", "540deg"],
+      ];
+      let sn = 0,
+        st;
+      function season(n) {
+        sn = n % 4;
+        const [icon, p, tint, sec, dx, turn] = S[sn];
+        $("season").textContent = icon;
+        $("sky").style.background = tint;
+        $("sky").replaceChildren(
+          ...Array.from({ length: sn === 1 ? 50 : 24 }, () => {
+            const e = document.createElement("i");
+            e.textContent = sn === 3 && Math.random() < 0.5 ? "🍁" : p;
+            e.style.cssText = `left:${Math.random() * 100}vw;font-size:${10 + rnd(14)}px;color:${["#fff", "#6db7ff", "#d69a3c", "#d2691e"][sn]};text-shadow:0 0 2px #579;animation-duration:${sec * (0.7 + Math.random() * 0.6)}s;animation-delay:-${Math.random() * sec}s;--dx:${dx};--turn:${turn}`;
+            return e;
+          }),
+        );
+        clearInterval(st);
+        st = setInterval(() => season(sn + 1), 45000);
+      }
+      $("season").onclick = () => season(sn + 1);
+      season(0);
+      palette();
+      load(first());
+      if (
+        "serviceWorker" in navigator &&
+        (location.protocol === "https:" ||
+          location.hostname === "localhost" ||
+          location.hostname === "127.0.0.1")
+      ) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>
